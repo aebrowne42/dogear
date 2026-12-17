@@ -1,0 +1,262 @@
+{
+  "id": "cdcc881c-43f4-4612-acc5-e6bbee451d25",
+  "created": "2026-12-17T21:45:23.352Z",
+  "owner": "u_743bec25994c41ad",
+  "filename": "statement.pdf",
+  "source": {
+    "mime": "application/pdf",
+    "bytes": 1485,
+    "pages": 1
+  },
+  "tags": [
+    "Checking"
+  ],
+  "page_count": 1,
+  "duration_ms": 28,
+  "schema_id": "statement",
+  "schema_name": "Statement",
+  "schema_rev": "f19ee51bc218",
+  "auto_detected": true,
+  "note": null,
+  "classification": {
+    "method": "auto",
+    "type": "statement",
+    "confidence": 0.83,
+    "scores": {
+      "contract": 0,
+      "invoice": 0,
+      "receipt": 2,
+      "resume": 0,
+      "statement": 10,
+      "meter-note": 0
+    },
+    "alternatives": [],
+    "suggested": null,
+    "threshold": 0.8
+  },
+  "needs_review": false,
+  "review_reasons": [],
+  "validation": {
+    "errors": [],
+    "warnings": []
+  },
+  "core": {
+    "kind": "statement",
+    "title": null,
+    "vendor": "First Meridian Bank",
+    "number": null,
+    "date": "2026-10-31",
+    "due_date": null,
+    "period_start": "2026-10-01",
+    "period_end": "2026-10-31",
+    "total": null,
+    "ending_balance": 3105.5,
+    "currency": "USD"
+  },
+  "grounding": {
+    "status": "ok",
+    "fields": {
+      "line_items[0].date": {
+        "page": 1,
+        "rect": [
+          0.0882,
+          0.2445,
+          0.0899,
+          0.0146
+        ],
+        "kind": "date"
+      },
+      "line_items[0].description": {
+        "page": 1,
+        "rect": [
+          0.2124,
+          0.2445,
+          0.1179,
+          0.0146
+        ],
+        "kind": "text"
+      },
+      "line_items[0].amount": {
+        "page": 1,
+        "rect": [
+          0.6536,
+          0.2445,
+          0.07,
+          0.0146
+        ],
+        "kind": "number"
+      },
+      "line_items[1].date": {
+        "page": 1,
+        "rect": [
+          0.0882,
+          0.266,
+          0.0899,
+          0.0146
+        ],
+        "kind": "date"
+      },
+      "line_items[1].description": {
+        "page": 1,
+        "rect": [
+          0.2124,
+          0.266,
+          0.1049,
+          0.0146
+        ],
+        "kind": "text"
+      },
+      "line_items[1].amount": {
+        "page": 1,
+        "rect": [
+          0.6536,
+          0.266,
+          0.0609,
+          0.0146
+        ],
+        "kind": "number"
+      },
+      "line_items[2].date": {
+        "page": 1,
+        "rect": [
+          0.0882,
+          0.2874,
+          0.0899,
+          0.0146
+        ],
+        "kind": "date"
+      },
+      "line_items[2].description": {
+        "page": 1,
+        "rect": [
+          0.2124,
+          0.2874,
+          0.1548,
+          0.0146
+        ],
+        "kind": "text"
+      },
+      "line_items[2].amount": {
+        "page": 1,
+        "rect": [
+          0.6536,
+          0.2874,
+          0.0609,
+          0.0146
+        ],
+        "kind": "number"
+      },
+      "institution_name": {
+        "page": 1,
+        "rect": [
+          0.0882,
+          0.0463,
+          0.2533,
+          0.0239
+        ],
+        "kind": "text"
+      },
+      "account_last_four": {
+        "page": 1,
+        "rect": [
+          0.2419,
+          0.1056,
+          0.0342,
+          0.0146
+        ],
+        "kind": "text"
+      },
+      "period_start": {
+        "page": 1,
+        "rect": [
+          0.2382,
+          0.1448,
+          0.125,
+          0.0146
+        ],
+        "kind": "date"
+      },
+      "period_end": {
+        "page": 1,
+        "rect": [
+          0.3965,
+          0.1448,
+          0.1333,
+          0.0146
+        ],
+        "kind": "date"
+      },
+      "starting_balance": {
+        "page": 1,
+        "rect": [
+          0.6536,
+          0.1839,
+          0.0799,
+          0.0146
+        ],
+        "kind": "number"
+      },
+      "ending_balance": {
+        "page": 1,
+        "rect": [
+          0.6536,
+          0.3266,
+          0.0799,
+          0.0146
+        ],
+        "kind": "number"
+      },
+      "extensions.account_type": {
+        "page": 1,
+        "rect": [
+          0.0882,
+          0.0842,
+          0.1449,
+          0.0146
+        ],
+        "kind": "text"
+      }
+    },
+    "attempted": 16,
+    "found": 16,
+    "missing": [],
+    "source": "text"
+  },
+  "data": {
+    "document_type": "statement",
+    "institution_name": "First Meridian Bank",
+    "account_name": null,
+    "account_last_four": "7788",
+    "period_start": "2026-10-01",
+    "period_end": "2026-10-31",
+    "currency": "USD",
+    "starting_balance": 2450,
+    "ending_balance": 3105.5,
+    "line_items": [
+      {
+        "date": "2026-10-03",
+        "description": "Payroll deposit",
+        "category": "credit",
+        "amount": 1500,
+        "balance": null
+      },
+      {
+        "date": "2026-10-09",
+        "description": "Grocery Mart",
+        "category": "debit",
+        "amount": -300,
+        "balance": null
+      },
+      {
+        "date": "2026-10-15",
+        "description": "Pacific Power utility",
+        "category": "debit",
+        "amount": -544.5,
+        "balance": null
+      }
+    ],
+    "extensions": {
+      "account_type": "Checking Account"
+    }
+  }
+}

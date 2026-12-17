@@ -6,6 +6,8 @@
 *.xlsx binary
 *.accdb binary
 *.woff2 binary
+# Libraries saved by older versions, kept byte for byte (test/upgrade.test.js)
+test/fixtures/** -text
 # HL7 separates segments with a bare carriage return, X12 is compared byte for byte
 *.hl7 -text
 *.271 -text

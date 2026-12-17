@@ -1,0 +1,29 @@
+{
+  "id": "meter-note",
+  "name": "Meter note",
+  "description": "",
+  "instructions": "",
+  "core": {
+    "kind": "document",
+    "date": "read_on"
+  },
+  "schema": {
+    "type": "object",
+    "properties": {
+      "read_on": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "format": "date"
+      },
+      "reading": {
+        "type": [
+          "number",
+          "null"
+        ]
+      }
+    }
+  },
+  "owner": "u_743bec25994c41ad"
+}

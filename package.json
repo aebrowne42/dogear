@@ -10,7 +10,8 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test",
-    "users": "node scripts/users.mjs"
+    "users": "node scripts/users.mjs",
+    "update": "node scripts/update.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.5.0",

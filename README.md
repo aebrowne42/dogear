@@ -65,6 +65,30 @@ app and copy that folder to back it up. Include `secret.key`, or saved API keys 
 
 Documents are stored as ordinary files and are **not encrypted at rest**, so protect the machine and the backups.
 
+**The folder is inside the app's folder, so deleting the app deletes your library too.** To keep them apart, set `DATA_DIR` to a folder
+somewhere else before the first start (with Docker: `DATA_PATH` in `.env`).
+
+## Updating
+
+An update replaces the app's code. Your library stays where it is, and a new version reads what an older one saved.
+
+**With Node.js:** stop the app, then run
+
+    npm run update
+
+It backs up the library, gets the new version, installs packages and checks that it starts. If something goes wrong, it puts the old
+version back. Then start the app again. `npm run update -- --check` only tells you whether there is something new.
+
+- **Library somewhere else?** Add `-- --data /path/to/library`, or set `DATA_DIR`.
+- **Running as a service?** Stop it, update as the user that owns the files, and start it:
+  `sudo systemctl stop dogear`, `sudo -u dogear npm run update`, `sudo systemctl start dogear`.
+- **Backups** are in `data/backups/`; the last five are kept. They leave out the original files, which an update doesn't touch. `-- --full`
+  includes them.
+- **Going back:** stop the app, return to the old version with `git reset --keep <commit>` and `npm ci`, copy the backup's contents over
+  the library folder, and start the app.
+
+**With Docker:** see [Updating](docker/README.md#updating) there.
+
 ## Security
 
 - The server listens on localhost only. To use it from elsewhere, put HTTPS in front (a reverse proxy or a tunnel) and set

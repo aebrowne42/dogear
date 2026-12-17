@@ -1,0 +1,60 @@
+{
+  "id": "7d3dabc2-e837-4249-bf16-b692d12c431f",
+  "created": "2026-12-17T21:45:23.426Z",
+  "owner": "u_743bec25994c41ad",
+  "filename": "private-note.txt",
+  "source": {
+    "mime": "text/plain",
+    "bytes": 42,
+    "pages": 0
+  },
+  "no_ai": true,
+  "page_count": 0,
+  "note": null,
+  "schema_id": "text-only",
+  "schema_name": "Text only",
+  "schema_rev": "8aee37203d89",
+  "auto_detected": false,
+  "classification": {
+    "method": "none",
+    "type": "text-only"
+  },
+  "needs_review": false,
+  "review_reasons": [],
+  "validation": {
+    "errors": [],
+    "warnings": []
+  },
+  "core": {
+    "kind": "document",
+    "title": null,
+    "vendor": null,
+    "number": null,
+    "date": null,
+    "due_date": null,
+    "period_start": null,
+    "period_end": null,
+    "total": null,
+    "ending_balance": null,
+    "currency": null
+  },
+  "grounding": {
+    "status": "unavailable",
+    "fields": {},
+    "attempted": 0,
+    "found": 0,
+    "missing": [],
+    "reason": "No model read this document, so there are no values to point at on the page"
+  },
+  "data": {
+    "document_type": "text-only",
+    "title": null,
+    "sender": null,
+    "date": null,
+    "due_date": null,
+    "total": null,
+    "currency": null,
+    "notes": null
+  },
+  "duration_ms": 6
+}

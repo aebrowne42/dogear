@@ -79,11 +79,15 @@ and movable by the container's user (the app moves them to `_done` once they are
 
 ## Updating
 
-Run `git pull`, then in `docker`:
+In the `docker` folder:
 
+    docker compose stop
+    cp -a data data-backup            # optional but wise; on Windows: Copy-Item data data-backup -Recurse
+    git pull
     docker compose up -d --build
 
-Your `.env` and `data` are not touched. `docker image prune` afterwards removes the old image.
+Your `.env` and `data` are not touched, and a new version reads what an older one saved. The backup holds personal documents:
+delete it once the new version works. `docker image prune` afterwards removes the old image.
 
 ## What is different in a container
 

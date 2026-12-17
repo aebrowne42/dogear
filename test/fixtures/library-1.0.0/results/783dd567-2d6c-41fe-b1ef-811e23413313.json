@@ -1,0 +1,421 @@
+{
+  "id": "783dd567-2d6c-41fe-b1ef-811e23413313",
+  "created": "2026-12-17T21:45:23.293Z",
+  "owner": "u_743bec25994c41ad",
+  "filename": "invoice.pdf",
+  "source": {
+    "mime": "application/pdf",
+    "bytes": 1986,
+    "pages": 1
+  },
+  "tags": [
+    "Work"
+  ],
+  "page_count": 1,
+  "duration_ms": 146,
+  "schema_id": "invoice",
+  "schema_name": "Invoice",
+  "schema_rev": "0801cb02a28e",
+  "auto_detected": true,
+  "note": null,
+  "classification": {
+    "method": "auto",
+    "type": "invoice",
+    "confidence": 1,
+    "scores": {
+      "contract": 0,
+      "invoice": 10,
+      "receipt": 0,
+      "resume": 0,
+      "statement": 0,
+      "meter-note": 0
+    },
+    "alternatives": [],
+    "suggested": null,
+    "threshold": 0.8
+  },
+  "needs_review": false,
+  "review_reasons": [],
+  "validation": {
+    "errors": [],
+    "warnings": []
+  },
+  "core": {
+    "kind": "payable",
+    "title": null,
+    "vendor": "Acme Industrial Supply LLC",
+    "number": "INV-1042-B",
+    "date": "2026-01-05",
+    "due_date": "2026-02-04",
+    "period_start": null,
+    "period_end": null,
+    "total": 1296,
+    "ending_balance": null,
+    "currency": "USD"
+  },
+  "grounding": {
+    "status": "ok",
+    "fields": {
+      "line_items[0].item_code": {
+        "page": 1,
+        "rect": [
+          0.2245,
+          0.3607,
+          0.0545,
+          0.0146
+        ],
+        "kind": "text"
+      },
+      "line_items[0].description": {
+        "page": 1,
+        "rect": [
+          0.0882,
+          0.3607,
+          0.1908,
+          0.0146
+        ],
+        "kind": "text"
+      },
+      "line_items[0].unit_price": {
+        "page": 1,
+        "rect": [
+          0.5882,
+          0.3607,
+          0.055,
+          0.0146
+        ],
+        "kind": "number"
+      },
+      "line_items[0].amount": {
+        "page": 1,
+        "rect": [
+          0.7516,
+          0.3607,
+          0.055,
+          0.0146
+        ],
+        "kind": "number"
+      },
+      "line_items[1].item_code": {
+        "page": 1,
+        "rect": [
+          0.1602,
+          0.3821,
+          0.032,
+          0.0146
+        ],
+        "kind": "text"
+      },
+      "line_items[1].description": {
+        "page": 1,
+        "rect": [
+          0.0882,
+          0.3821,
+          0.1039,
+          0.0146
+        ],
+        "kind": "text"
+      },
+      "line_items[1].unit_price": {
+        "page": 1,
+        "rect": [
+          0.5882,
+          0.3821,
+          0.045,
+          0.0146
+        ],
+        "kind": "number"
+      },
+      "line_items[1].amount": {
+        "page": 1,
+        "rect": [
+          0.7516,
+          0.3821,
+          0.055,
+          0.0146
+        ],
+        "kind": "number"
+      },
+      "po_number": {
+        "page": 1,
+        "rect": [
+          0.1963,
+          0.2395,
+          0.0688,
+          0.0146
+        ],
+        "kind": "text"
+      },
+      "issuer.name": {
+        "page": 1,
+        "rect": [
+          0.0882,
+          0.0485,
+          0.3226,
+          0.0212
+        ],
+        "kind": "text"
+      },
+      "issuer.tax_id": {
+        "page": 1,
+        "rect": [
+          0.4305,
+          0.1031,
+          0.0905,
+          0.0146
+        ],
+        "kind": "text"
+      },
+      "issuer.address": {
+        "page": 1,
+        "rect": [
+          0.0882,
+          0.0816,
+          0.3387,
+          0.0146
+        ],
+        "kind": "text"
+      },
+      "issuer.email": {
+        "page": 1,
+        "rect": [
+          0.0882,
+          0.1031,
+          0.2589,
+          0.0146
+        ],
+        "kind": "text"
+      },
+      "recipient.name": {
+        "page": 1,
+        "rect": [
+          0.1449,
+          0.2786,
+          0.1511,
+          0.0146
+        ],
+        "kind": "text"
+      },
+      "recipient.address": {
+        "page": 1,
+        "rect": [
+          0.0882,
+          0.3001,
+          0.2807,
+          0.0146
+        ],
+        "kind": "text"
+      },
+      "dates.issue_date": {
+        "page": 1,
+        "rect": [
+          0.2035,
+          0.1965,
+          0.1235,
+          0.0146
+        ],
+        "kind": "date"
+      },
+      "dates.due_date": {
+        "page": 1,
+        "rect": [
+          0.1762,
+          0.218,
+          0.0879,
+          0.0146
+        ],
+        "kind": "date"
+      },
+      "totals.subtotal": {
+        "page": 1,
+        "rect": [
+          0.0882,
+          0.0816,
+          0.0347,
+          0.0146
+        ],
+        "kind": "number"
+      },
+      "totals.tax_amount": {
+        "page": 1,
+        "rect": [
+          0.7516,
+          0.4427,
+          0.045,
+          0.0146
+        ],
+        "kind": "number"
+      },
+      "totals.total_amount": {
+        "page": 1,
+        "rect": [
+          0.7516,
+          0.4642,
+          0.0799,
+          0.0146
+        ],
+        "kind": "number"
+      },
+      "remittance_info.payment_terms": {
+        "page": 1,
+        "rect": [
+          0.2113,
+          0.5033,
+          0.0513,
+          0.0146
+        ],
+        "kind": "text"
+      },
+      "remittance_info.bank_name": {
+        "page": 1,
+        "rect": [
+          0.396,
+          0.5033,
+          0.1744,
+          0.0146
+        ],
+        "kind": "text"
+      },
+      "remittance_info.account_number": {
+        "page": 1,
+        "rect": [
+          0.6517,
+          0.5033,
+          0.0829,
+          0.0146
+        ],
+        "kind": "text"
+      }
+    },
+    "attempted": 25,
+    "found": 23,
+    "missing": [
+      "invoice_number",
+      "extensions.tax_rate"
+    ],
+    "source": "text"
+  },
+  "data": {
+    "document_type": "invoice",
+    "invoice_number": "INV-1042-B",
+    "po_number": "PO-8841",
+    "issuer": {
+      "name": "Acme Industrial Supply LLC",
+      "tax_id": "12-3456789",
+      "address": "1200 Foundry Road, Pittsburgh, PA 15201",
+      "email": "billing@acme-industrial.example",
+      "phone": null
+    },
+    "recipient": {
+      "name": "Northwind Traders",
+      "tax_id": null,
+      "address": "55 Harbor Way, Seattle, WA 98101"
+    },
+    "dates": {
+      "issue_date": "2026-01-05",
+      "due_date": "2026-02-04"
+    },
+    "totals": {
+      "currency": "USD",
+      "subtotal": 1200,
+      "tax_amount": 96,
+      "shipping_amount": null,
+      "discount_amount": null,
+      "total_amount": 1296
+    },
+    "line_items": [
+      {
+        "item_code": "HP-200",
+        "description": "Hydraulic pump HP-200",
+        "quantity": 2,
+        "unit_price": 450,
+        "amount": 900
+      },
+      {
+        "item_code": "SK-9",
+        "description": "Seal kit SK-9",
+        "quantity": 5,
+        "unit_price": 60,
+        "amount": 300
+      }
+    ],
+    "remittance_info": {
+      "payment_terms": "Net 30",
+      "bank_name": "First Meridian Bank",
+      "account_number": "000123456",
+      "routing_number": null,
+      "iban": null,
+      "swift_bic": null
+    },
+    "extensions": {
+      "tax_rate": "8%"
+    }
+  },
+  "reviewed": true,
+  "original_data": {
+    "document_type": "invoice",
+    "invoice_number": "INV-1042",
+    "po_number": "PO-8841",
+    "issuer": {
+      "name": "Acme Industrial Supply LLC",
+      "tax_id": "12-3456789",
+      "address": "1200 Foundry Road, Pittsburgh, PA 15201",
+      "email": "billing@acme-industrial.example",
+      "phone": null
+    },
+    "recipient": {
+      "name": "Northwind Traders",
+      "tax_id": null,
+      "address": "55 Harbor Way, Seattle, WA 98101"
+    },
+    "dates": {
+      "issue_date": "2026-01-05",
+      "due_date": "2026-02-04"
+    },
+    "totals": {
+      "currency": "USD",
+      "subtotal": 1200,
+      "tax_amount": 96,
+      "shipping_amount": null,
+      "discount_amount": null,
+      "total_amount": 1296
+    },
+    "line_items": [
+      {
+        "item_code": "HP-200",
+        "description": "Hydraulic pump HP-200",
+        "quantity": 2,
+        "unit_price": 450,
+        "amount": 900
+      },
+      {
+        "item_code": "SK-9",
+        "description": "Seal kit SK-9",
+        "quantity": 5,
+        "unit_price": 60,
+        "amount": 300
+      }
+    ],
+    "remittance_info": {
+      "payment_terms": "Net 30",
+      "bank_name": "First Meridian Bank",
+      "account_number": "000123456",
+      "routing_number": null,
+      "iban": null,
+      "swift_bic": null
+    },
+    "extensions": {
+      "tax_rate": "8%"
+    }
+  },
+  "edits": [
+    {
+      "at": "2026-12-17T21:45:23.411Z",
+      "by": "admin",
+      "changed": [
+        "invoice_number"
+      ],
+      "count": 1
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [5 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Length 939 >>
+stream
+BT /F1 18 Tf 54 740 Td (First Meridian Bank) Tj ET
+BT /F1 11 Tf 54 716 Td (Checking Account Statement) Tj ET
+BT /F1 11 Tf 54 699 Td (Account ending in 7788) Tj ET
+BT /F1 11 Tf 54 668 Td (Statement Period: October 1, 2026 to October 31, 2026) Tj ET
+BT /F1 11 Tf 54 637 Td (Beginning Balance) Tj ET
+BT /F1 11 Tf 400 637 Td ($2,450.00) Tj ET
+BT /F1 11 Tf 54 606 Td (Date) Tj ET
+BT /F1 11 Tf 130 606 Td (Description) Tj ET
+BT /F1 11 Tf 400 606 Td (Amount) Tj ET
+BT /F1 11 Tf 54 589 Td (10/03/2026) Tj ET
+BT /F1 11 Tf 130 589 Td (Payroll deposit) Tj ET
+BT /F1 11 Tf 400 589 Td (1,500.00) Tj ET
+BT /F1 11 Tf 54 572 Td (10/09/2026) Tj ET
+BT /F1 11 Tf 130 572 Td (Grocery Mart) Tj ET
+BT /F1 11 Tf 400 572 Td (-300.00) Tj ET
+BT /F1 11 Tf 54 555 Td (10/15/2026) Tj ET
+BT /F1 11 Tf 130 555 Td (Pacific Power utility) Tj ET
+BT /F1 11 Tf 400 555 Td (-544.50) Tj ET
+BT /F1 11 Tf 54 524 Td (Ending Balance) Tj ET
+BT /F1 11 Tf 400 524 Td ($3,105.50) Tj ET
+endstream
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 3 0 R >> >> >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000185 00000 n 
+0000001175 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+1301
+%%EOF

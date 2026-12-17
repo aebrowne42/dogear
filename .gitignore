@@ -4,6 +4,7 @@ node_modules/
 # Everything the app stores at runtime: documents, originals, accounts, sessions, settings, OCR data.
 # Never commit this: it holds personal documents, password hashes and the key that encrypts API keys.
 data/
+data-backup*/
 *.db
 *.db-shm
 *.db-wal
@@ -24,8 +25,13 @@ scripts/_*.mjs
 # Test files made by scripts/make-testdump.mjs
 testdump/
 
-# Editors, tools, operating systems
+# Claude Code: notes and settings of whoever works on the code
+CLAUDE.md
+CLAUDE.local.md
 .claude/
+.mcp.json
+
+# Editors, operating systems
 .vscode/
 .idea/
 .DS_Store
