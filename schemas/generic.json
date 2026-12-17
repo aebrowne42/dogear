@@ -1,0 +1,409 @@
+{
+  "id": "generic",
+  "name": "Generic document",
+  "description": "Anything else: letters, emails, memos, notices, forms, applications, reports, minutes, certificates, permits, tax and legal papers, manuals, slide decks, spreadsheets, database exports, or a document whose type is unknown",
+  "instructions": "Describe the document faithfully; do not invent anything and use null (or [] for lists) for whatever is not there. Do not pad lists. Dates as YYYY-MM-DD with a two-digit month and day, and only when an actual calendar date is printed: a phrase such as \"60 days after receipt\" or \"upon request\" is not a date, so leave the date null and put the phrase in the label or action text. Amounts are plain numbers with no symbols or thousands separators, copied as printed; currency is the ISO 4217 code if printed or clear from the symbol, otherwise null. title: the document's own heading, else a short descriptive one. document_kind: the closest kind. subject: what it is about in one phrase. summary: 2-3 sentences covering what it is, who it is between and what it asks or records. issuer is who produced or sent it (letterhead, author, agency); recipient is who it is addressed to; parties lists anyone else named with a role (signers, applicants, witnesses, beneficiaries). reference_number is the document's own main number (case, policy, form, permit or file number); put any other numbers in identifiers with a label. Show only the last four digits of any account, card, tax or social security number. dates: every other meaningful date with a label (effective, expires, deadline, hearing, issued). amounts: every labelled money figure (fees, penalties, balances, totals). sections: the outline as heading plus a one-sentence summary (at most 15). tables: tables worth keeping, with their column headings and rows copied as printed (at most 5 tables, 50 rows each). action_items: things someone must do or has promised, with who and by when if stated. signatories: who signed, and when. key_value_pairs: every other labelled field (form fields, table cells that are single facts). extracted_entities: people, organizations, locations, dates, money and ID numbers that appear. topics_or_tags: 3-8 short lowercase topics. extensions: anything else worth keeping that fits nowhere above. For spreadsheets and database exports the text is cells separated by ' | ', one block per sheet or table: say in sections what each sheet or table holds and keep the headline figures; do not copy every row.",
+  "core": {
+    "kind": "document",
+    "title": "title",
+    "vendor": "issuer.name",
+    "number": "reference_number",
+    "date": "document_date"
+  },
+  "schema": {
+    "type": "object",
+    "properties": {
+      "document_type": {
+        "type": "string",
+        "const": "generic"
+      },
+      "title": {
+        "type": "string",
+        "description": "Inferred or explicit document heading."
+      },
+      "document_kind": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "enum": [
+          "letter",
+          "email",
+          "memo",
+          "notice",
+          "form",
+          "application",
+          "report",
+          "minutes",
+          "agreement",
+          "certificate",
+          "license_or_permit",
+          "tax_document",
+          "legal_filing",
+          "government_record",
+          "medical_record",
+          "insurance_document",
+          "invoice_or_receipt",
+          "financial_statement",
+          "manual_or_guide",
+          "presentation",
+          "spreadsheet",
+          "database_export",
+          "article",
+          "other"
+        ],
+        "description": "Closest kind of document."
+      },
+      "subject": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "What the document is about, in one phrase."
+      },
+      "summary": {
+        "type": "string",
+        "description": "2-3 sentence overview of document content and intent."
+      },
+      "language": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Main language as an ISO 639-1 code, e.g. en."
+      },
+      "document_date": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "format": "date",
+        "description": "The date the document is dated or was issued."
+      },
+      "reference_number": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "The document's own main reference, case, policy, form or file number."
+      },
+      "issuer": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Person or organization name."
+          },
+          "address": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Postal address on one line."
+          },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "website": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "description": "Who produced or sent the document."
+      },
+      "recipient": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Person or organization name."
+          },
+          "address": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Postal address on one line."
+          },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "website": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "description": "Who the document is addressed to."
+      },
+      "parties": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "role": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Their role in this document, e.g. sender, applicant, tenant, witness, insured, beneficiary."
+            },
+            "organization": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Employer or organization they act for, if different from the name."
+            },
+            "email": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "phone": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "address": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "description": "Other people or organizations named, each with a role."
+      },
+      "dates": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "type": "string"
+            },
+            "date": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        },
+        "description": "Other meaningful dates, each labelled."
+      },
+      "amounts": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "type": "string"
+            },
+            "amount": {
+              "type": "number"
+            },
+            "currency": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "pattern": "^[A-Z]{3}$"
+            }
+          }
+        },
+        "description": "Labelled money figures."
+      },
+      "identifiers": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "type": "string"
+            },
+            "value": {
+              "type": "string"
+            }
+          }
+        },
+        "description": "Other labelled numbers and codes (last four digits only for account, card or tax numbers)."
+      },
+      "sections": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "heading": {
+              "type": "string"
+            },
+            "summary": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "One sentence on what the section says."
+            }
+          }
+        },
+        "description": "Outline of the document."
+      },
+      "tables": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "columns": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "rows": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "description": "Tables worth keeping, rows copied as printed."
+      },
+      "action_items": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string"
+            },
+            "owner": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Who has to do it."
+            },
+            "due_date": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date"
+            }
+          }
+        },
+        "description": "Things someone must do or has promised."
+      },
+      "signatories": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "role": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "date": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date",
+              "description": "Date signed."
+            }
+          }
+        },
+        "description": "Who signed, if anyone."
+      },
+      "key_value_pairs": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "string"
+        },
+        "description": "Arbitrary key-value tuples extracted from form fields or tables."
+      },
+      "extracted_entities": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string"
+            },
+            "category": {
+              "type": "string",
+              "enum": [
+                "person",
+                "organization",
+                "location",
+                "date",
+                "monetary_value",
+                "id_number",
+                "other"
+              ]
+            }
+          }
+        }
+      },
+      "topics_or_tags": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "extensions": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "string"
+        },
+        "description": "Anything else worth keeping that has no dedicated field."
+      }
+    }
+  }
+}

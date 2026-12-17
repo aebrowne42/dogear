@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE ClinicalDocument [<!ENTITY xxe SYSTEM "file:///etc/passwd">]>
+<ClinicalDocument xmlns="urn:hl7-org:v3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <templateId root="2.16.840.1.113883.10.20.22.1.2"/>
+  <id root="2.16.840.1.113883.19.5" extension="DOC-1"/>
+  <code code="34133-9" codeSystem="2.16.840.1.113883.6.1" displayName="Summarization of Episode Note"/>
+  <title>Continuity of Care Document</title>
+  <effectiveTime value="20240115103000-0500"/>
+  <languageCode code="en-US"/>
+  <recordTarget><patientRole>
+    <id root="2.16.840.1.113883.19.5" extension="MRN12345"/>
+    <addr use="HP"><streetAddressLine>1 Main St</streetAddressLine><city>Springfield</city><state>IL</state><postalCode>62701</postalCode></addr>
+    <telecom use="HP" value="tel:+1-555-555-0100"/>
+    <patient>
+      <name><given>Jane</given><given>Q</given><family>Doe</family></name>
+      <administrativeGenderCode code="F" codeSystem="2.16.840.1.113883.5.1" displayName="Female"/>
+      <birthTime value="19850309"/>
+    </patient>
+  </patientRole></recordTarget>
+  <author><time value="20240115"/><assignedAuthor><id root="1.2.3" extension="NPI1"/><assignedPerson><name><given>Alice</given><family>Smith</family></name></assignedPerson></assignedAuthor></author>
+  <custodian><assignedCustodian><representedCustodianOrganization><name>Mercy Hospital</name></representedCustodianOrganization></assignedCustodian></custodian>
+  <component><structuredBody>
+    <component><section>
+      <code code="11450-4" codeSystem="2.16.840.1.113883.6.1" displayName="Problem list"/>
+      <title>Problems</title>
+      <text><table><tbody><tr><td>Pneumonia</td><td>Active</td></tr></tbody></table></text>
+      <entry><act classCode="ACT" moodCode="EVN">
+        <code code="CONC" codeSystem="2.16.840.1.113883.5.6"/>
+        <statusCode code="active"/>
+        <effectiveTime><low value="20240115"/></effectiveTime>
+        <entryRelationship typeCode="SUBJ"><observation classCode="OBS" moodCode="EVN">
+          <code code="64572001" codeSystem="2.16.840.1.113883.6.96" displayName="Condition"/>
+          <value xsi:type="CD" code="233604007" codeSystem="2.16.840.1.113883.6.96" displayName="Pneumonia"/>
+        </observation></entryRelationship>
+      </act></entry>
+    </section></component>
+    <component><section>
+      <code code="10160-0" codeSystem="2.16.840.1.113883.6.1"/>
+      <title>Medications</title>
+      <entry><substanceAdministration classCode="SBADM" moodCode="EVN">
+        <statusCode code="active"/>
+        <effectiveTime xsi:type="IVL_TS"><low value="20240115"/></effectiveTime>
+        <doseQuantity value="500" unit="mg"/>
+        <consumable><manufacturedProduct><manufacturedMaterial>
+          <code code="308192" codeSystem="2.16.840.1.113883.6.88" displayName="Amoxicillin 500 MG"/>
+        </manufacturedMaterial></manufacturedProduct></consumable>
+      </substanceAdministration></entry>
+    </section></component>
+    <component><section>
+      <code code="8716-3" codeSystem="2.16.840.1.113883.6.1"/>
+      <title>Vital Signs</title>
+      <entry><organizer classCode="CLUSTER" moodCode="EVN"><component><observation classCode="OBS" moodCode="EVN">
+        <code code="8480-6" codeSystem="2.16.840.1.113883.6.1" displayName="Systolic BP"/>
+        <value xsi:type="PQ" value="128" unit="mm[Hg]"/>
+      </observation></component></organizer></entry>
+    </section></component>
+  </structuredBody></component>
+</ClinicalDocument>

@@ -1,0 +1,31 @@
+{
+  "id": "text-only",
+  "name": "Text only",
+  "manual": true,
+  "description": "Kept with its searchable text; nothing on it was read by a model. Values can be typed in by hand",
+  "instructions": "",
+  "keywords": [],
+  "core": {
+    "kind": "document",
+    "title": "title",
+    "vendor": "sender",
+    "date": "date",
+    "due_date": "due_date",
+    "total": "total",
+    "currency": "currency"
+  },
+  "schema": {
+    "type": "object",
+    "required": ["document_type"],
+    "properties": {
+      "document_type": { "type": "string", "const": "text-only" },
+      "title": { "type": ["string", "null"], "description": "What this document is, in a few words" },
+      "sender": { "type": ["string", "null"], "description": "Who it is from" },
+      "date": { "type": ["string", "null"], "format": "date", "description": "The date on the document" },
+      "due_date": { "type": ["string", "null"], "format": "date", "description": "When something has to be done or paid" },
+      "total": { "type": ["number", "null"], "description": "The amount that matters most on it" },
+      "currency": { "type": ["string", "null"], "description": "Three letters, e.g. USD" },
+      "notes": { "type": ["string", "null"], "description": "Anything worth remembering" }
+    }
+  }
+}

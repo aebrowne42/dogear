@@ -1,0 +1,13 @@
+# Only what the image is made from goes to Docker (see docker/Dockerfile). Everything else stays out of the build:
+# personal data, test documents, node_modules built for this machine, the git history.
+*
+!package.json
+!package-lock.json
+!server.js
+!lib
+!public
+!schemas
+!scripts
+scripts/*
+!scripts/users.mjs
+!scripts/reverify.mjs

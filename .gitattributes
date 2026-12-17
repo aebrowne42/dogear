@@ -1,0 +1,13 @@
+# Same line endings everywhere: shell scripts and the Dockerfile break with Windows ones.
+* text=auto eol=lf
+*.pdf binary
+*.docx binary
+*.pptx binary
+*.xlsx binary
+*.accdb binary
+*.woff2 binary
+# HL7 separates segments with a bare carriage return, X12 is compared byte for byte
+*.hl7 -text
+*.271 -text
+*.835 -text
+*.837 -text

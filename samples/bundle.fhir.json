@@ -1,0 +1,14 @@
+{ "resourceType": "Bundle", "type": "searchset", "id": "b1", "entry": [
+  { "resource": { "resourceType": "Patient", "id": "p1", "identifier": [{"system":"urn:mrn","value":"MRN12345"}],
+    "name": [{"family":"Doe","given":["Jane","Q"]}], "birthDate": "1985-03-09", "gender": "female" } },
+  { "resource": { "resourceType": "Condition", "id": "c1", "subject": {"reference":"Patient/p1"},
+    "clinicalStatus": {"coding":[{"system":"http://terminology.hl7.org/CodeSystem/condition-clinical","code":"active"}]},
+    "code": {"text":"Pneumonia","coding":[{"system":"http://snomed.info/sct","code":"233604007","display":"Pneumonia"}]}, "onsetDateTime":"2024-01-15" } },
+  { "resource": { "resourceType": "Observation", "id": "o1", "status": "final", "code": {"coding":[{"system":"http://loinc.org","code":"2345-7","display":"Glucose"}]},
+    "valueQuantity": {"value":105,"unit":"mg/dL","system":"http://unitsofmeasure.org","code":"mg/dL"}, "effectiveDateTime":"2024-01-16T07:00:00Z",
+    "interpretation":[{"coding":[{"code":"H"}]}] } },
+  { "resource": { "resourceType": "MedicationRequest", "id": "m1", "status": "active", "intent": "order",
+    "medicationCodeableConcept": {"text":"Amoxicillin 500 MG"}, "dosageInstruction":[{"text":"1 capsule 3x daily"}] } },
+  { "resource": { "resourceType": "Coverage", "id": "cov1", "status": "active", "subscriberId": "W123456789",
+    "beneficiary": {"reference":"Patient/p1"}, "payor":[{"display":"Aetna"}] } }
+] }

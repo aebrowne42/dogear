@@ -1,0 +1,193 @@
+{
+  "id": "receipt",
+  "name": "Receipt",
+  "description": "Point-of-sale receipts and card slips for a completed purchase",
+  "instructions": "Dates as YYYY-MM-DD. Amounts are plain numbers with no currency symbols or thousands separators, copied exactly as printed (never recalculate or correct them). currency is the ISO 4217 code (USD, EUR, ...); if it is not printed, infer it from the symbol or locale, otherwise null. Use null for anything not on the document. Put useful details that have no dedicated field (e.g. gallons and price per gallon on a fuel receipt, account manager, order number) in extensions as short key/value pairs. tip_amount is only the tip line if one is printed. transaction_time as HH:MM or HH:MM:SS (24h) if printed.",
+  "keywords": [
+    "receipt",
+    "thank you",
+    "subtotal",
+    "change",
+    "cash",
+    "visa",
+    "mastercard",
+    "amex",
+    "debit",
+    "tip",
+    "cashier",
+    "auth code",
+    "approved",
+    "store #",
+    "sale",
+    "tender"
+  ],
+  "core": {
+    "kind": "receipt",
+    "vendor": "merchant_name",
+    "date": "transaction_date",
+    "total": "totals.total_amount",
+    "currency": "totals.currency"
+  },
+  "schema": {
+    "type": "object",
+    "required": [
+      "document_type",
+      "merchant_name",
+      "transaction_date",
+      "totals",
+      "payment_method"
+    ],
+    "properties": {
+      "document_type": {
+        "type": "string",
+        "const": "receipt"
+      },
+      "merchant_name": {
+        "type": "string",
+        "minLength": 1
+      },
+      "store_number": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "merchant_address": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "transaction_date": {
+        "type": "string",
+        "format": "date"
+      },
+      "transaction_time": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "pattern": "^\\d{2}:\\d{2}(:\\d{2})?$"
+      },
+      "totals": {
+        "type": "object",
+        "required": [
+          "currency",
+          "subtotal",
+          "total_amount"
+        ],
+        "properties": {
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "subtotal": {
+            "type": "number",
+            "minimum": 0
+          },
+          "tax_amount": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "tip_amount": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "total_amount": {
+            "type": "number",
+            "minimum": 0
+          }
+        }
+      },
+      "payment_method": {
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "cash",
+              "credit_card",
+              "debit_card",
+              "mobile_pay",
+              "check",
+              "unknown"
+            ]
+          },
+          "card_brand": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "last_four": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9]{4}$"
+          },
+          "auth_code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "line_items": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": [
+            "description",
+            "amount"
+          ],
+          "properties": {
+            "description": {
+              "type": "string"
+            },
+            "quantity": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "unit_price": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "amount": {
+              "type": "number"
+            },
+            "category": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        }
+      },
+      "extensions": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "string"
+        },
+        "description": "Type-specific details that have no dedicated field, as key/value pairs."
+      }
+    }
+  }
+}

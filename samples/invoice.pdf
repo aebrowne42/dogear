@@ -1,0 +1,60 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [5 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Length 1439 >>
+stream
+BT /F1 16 Tf 54 740 Td (Acme Industrial Supply LLC) Tj ET
+BT /F1 11 Tf 54 718 Td (1200 Foundry Road, Pittsburgh, PA 15201) Tj ET
+BT /F1 11 Tf 54 701 Td (billing@acme-industrial.example    Tax ID 12-3456789) Tj ET
+BT /F1 20 Tf 54 670 Td (INVOICE) Tj ET
+BT /F1 11 Tf 54 644 Td (Invoice Number: INV-1042) Tj ET
+BT /F1 11 Tf 54 627 Td (Invoice Date: January 5, 2026) Tj ET
+BT /F1 11 Tf 54 610 Td (Due Date: 02/04/2026) Tj ET
+BT /F1 11 Tf 54 593 Td (PO Number: PO-8841) Tj ET
+BT /F1 11 Tf 54 562 Td (Bill To: Northwind Traders) Tj ET
+BT /F1 11 Tf 54 545 Td (55 Harbor Way, Seattle, WA 98101) Tj ET
+BT /F1 11 Tf 54 514 Td (Description) Tj ET
+BT /F1 11 Tf 300 514 Td (Qty) Tj ET
+BT /F1 11 Tf 360 514 Td (Unit Price) Tj ET
+BT /F1 11 Tf 460 514 Td (Amount) Tj ET
+BT /F1 11 Tf 54 497 Td (Hydraulic pump HP-200) Tj ET
+BT /F1 11 Tf 300 497 Td (2) Tj ET
+BT /F1 11 Tf 360 497 Td (450.00) Tj ET
+BT /F1 11 Tf 460 497 Td (900.00) Tj ET
+BT /F1 11 Tf 54 480 Td (Seal kit SK-9) Tj ET
+BT /F1 11 Tf 300 480 Td (5) Tj ET
+BT /F1 11 Tf 360 480 Td (60.00) Tj ET
+BT /F1 11 Tf 460 480 Td (300.00) Tj ET
+BT /F1 11 Tf 360 449 Td (Subtotal) Tj ET
+BT /F1 11 Tf 460 449 Td (1,200.00) Tj ET
+BT /F1 11 Tf 360 432 Td (Tax \(8%\)) Tj ET
+BT /F1 11 Tf 460 432 Td (96.00) Tj ET
+BT /F1 11 Tf 360 415 Td (Total Due \(USD\)) Tj ET
+BT /F1 11 Tf 460 415 Td ($1,296.00) Tj ET
+BT /F1 11 Tf 54 384 Td (Payment terms: Net 30. Please remit to First Meridian Bank, account 000123456.) Tj ET
+endstream
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 3 0 R >> >> >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000185 00000 n 
+0000001676 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+1802
+%%EOF

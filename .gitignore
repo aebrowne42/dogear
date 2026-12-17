@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+
+# Everything the app stores at runtime: documents, originals, accounts, sessions, settings, OCR data.
+# Never commit this: it holds personal documents, password hashes and the key that encrypts API keys.
+data/
+*.db
+*.db-shm
+*.db-wal
+secret.key
+
+# Local configuration and secrets (API keys, SMTP passwords)
+.env
+.env.*
+!.env.example
+
+# Logs, scratch files, backups
+*.log
+scripts/_*.mjs
+*.bak
+*.tgz
+*.tar.gz
+
+# Test files made by scripts/make-testdump.mjs
+testdump/
+
+# Editors, tools, operating systems
+.claude/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

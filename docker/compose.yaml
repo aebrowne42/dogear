@@ -1,0 +1,47 @@
+# Dogear in a container. From this directory:
+#
+#   cp .env.example .env            # once; edit it if you need to
+#   docker compose up -d --build    # then open http://localhost:3000 (first sign-in: admin / admin)
+#   docker compose logs -f app
+#   docker compose exec app node scripts/users.mjs list
+#
+# Everything the app stores is in ./data next to this file (DATA_PATH in .env moves it). See README.md here.
+name: dogear
+
+services:
+  app:
+    build:
+      context: ..                      # the repository root: the image is made from the app's own files
+      dockerfile: docker/Dockerfile
+    image: dogear:latest
+    container_name: dogear
+    restart: unless-stopped
+    init: true                         # so "docker compose stop" ends the server at once instead of after a 10 s wait
+    # The user the server runs as: it must be able to write the data folder. 1000 is the first user on most Linux
+    # machines (and is what Docker Desktop on Windows and macOS expects); APP_UID / APP_GID in .env change it.
+    user: "${APP_UID:-1000}:${APP_GID:-1000}"
+    ports:
+      # This machine only by default. BIND=0.0.0.0 in .env opens it to the network (plain http: put a tunnel or an
+      # HTTPS reverse proxy in front for anything beyond your own LAN).
+      - "${BIND:-127.0.0.1}:${HOST_PORT:-3000}:3000"
+    volumes:
+      # documents, originals, accounts, sessions, API keys (encrypted), custom types, the inbox folder, OCR data
+      - ${DATA_PATH:-./data}:/app/data
+      # A scanner's or a synced folder as the watched inbox (files in <folder>/<username>/ are read in). Also set
+      # INBOX_DIR=/inbox in .env. Without this the inbox is ./data/inbox/<username>/.
+      # - /path/to/scans:/inbox
+    env_file: .env                     # every setting in docs/reference.md can go in .env
+    environment:
+      # Fixed inside the container, whatever .env says:
+      HOST: 0.0.0.0
+      PORT: "3000"
+      DATA_DIR: /app/data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # a name for the machine itself, so the container can reach services on it (Linux too)
+    # Locked down: nothing in the image can be changed at run time, no extra privileges. All writes go to /app/data.
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true

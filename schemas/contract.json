@@ -1,0 +1,104 @@
+{
+  "id": "contract",
+  "name": "Contract / Agreement",
+  "description": "Contracts, leases, NDAs and similar agreements",
+  "instructions": "Dates as YYYY-MM-DD. Summarize clauses briefly in your own words; do not invent terms that are not in the text.",
+  "schema": {
+    "type": "object",
+    "properties": {
+      "title": {
+        "type": "string"
+      },
+      "contract_type": {
+        "type": "string"
+      },
+      "parties": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "role": {
+              "type": "string"
+            },
+            "address": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "effective_date": {
+        "type": "string"
+      },
+      "end_date": {
+        "type": "string"
+      },
+      "term": {
+        "type": "string"
+      },
+      "renewal_terms": {
+        "type": "string"
+      },
+      "termination_terms": {
+        "type": "string"
+      },
+      "payment_terms": {
+        "type": "string"
+      },
+      "governing_law": {
+        "type": "string"
+      },
+      "obligations": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "key_clauses": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "heading": {
+              "type": "string"
+            },
+            "summary": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "signatories": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "date": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  },
+  "keywords": [
+    "agreement",
+    "parties",
+    "hereinafter",
+    "term",
+    "termination",
+    "governing law",
+    "witness whereof",
+    "signature",
+    "effective date",
+    "indemnif"
+  ]
+}

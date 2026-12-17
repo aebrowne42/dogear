@@ -1,0 +1,140 @@
+{
+  "id": "statement",
+  "name": "Statement",
+  "description": "Bank, credit card, utility or account statements covering a period with balances",
+  "instructions": "Dates as YYYY-MM-DD with a two-digit month and day (2026-05-04, never 2026-5-4); a date printed without a year (e.g. \"May 4\") takes the year of the statement period. Amounts are plain numbers with no currency symbols or thousands separators, copied exactly as printed (never recalculate or correct them). currency is the ISO 4217 code (USD, EUR, ...); if it is not printed, infer it from the symbol or locale, otherwise null. Use null for anything not on the document. Put useful details that have no dedicated field (e.g. account manager, APY, interest earned) in extensions as short key/value pairs. Show only the last four digits of any account number. For line_items, amount is signed as the statement shows it (negative for debits/charges only if the statement itself uses negatives). category is \"credit\" (money in: deposits, refunds, interest) or \"debit\" (money out: purchases, withdrawals, fees, payments). Use the statement's own Credit/Debit (CATEGORY) column when it has one; otherwise decide from the sign or wording (deposit/withdrawal) only when that is clear, else null.",
+  "keywords": [
+    "statement",
+    "statement period",
+    "beginning balance",
+    "opening balance",
+    "previous balance",
+    "ending balance",
+    "closing balance",
+    "new balance",
+    "account number",
+    "transactions",
+    "deposits",
+    "withdrawals",
+    "minimum payment"
+  ],
+  "core": {
+    "kind": "statement",
+    "vendor": "institution_name",
+    "date": "period_end",
+    "period_start": "period_start",
+    "period_end": "period_end",
+    "ending_balance": "ending_balance",
+    "currency": "currency"
+  },
+  "schema": {
+    "type": "object",
+    "required": [
+      "document_type",
+      "institution_name",
+      "period_start",
+      "period_end",
+      "ending_balance"
+    ],
+    "properties": {
+      "document_type": {
+        "type": "string",
+        "const": "statement"
+      },
+      "institution_name": {
+        "type": "string",
+        "minLength": 1
+      },
+      "account_name": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "account_last_four": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "pattern": "^[0-9]{4}$"
+      },
+      "period_start": {
+        "type": "string",
+        "format": "date"
+      },
+      "period_end": {
+        "type": "string",
+        "format": "date"
+      },
+      "currency": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "pattern": "^[A-Z]{3}$"
+      },
+      "starting_balance": {
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "ending_balance": {
+        "type": "number"
+      },
+      "line_items": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": [
+            "description",
+            "amount"
+          ],
+          "properties": {
+            "date": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date"
+            },
+            "description": {
+              "type": "string"
+            },
+            "category": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "enum": [
+                "credit",
+                "debit"
+              ],
+              "description": "credit = money in, debit = money out, as the statement's Credit/Debit column says."
+            },
+            "amount": {
+              "type": "number"
+            },
+            "balance": {
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          }
+        }
+      },
+      "extensions": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "string"
+        },
+        "description": "Type-specific details that have no dedicated field, as key/value pairs."
+      }
+    }
+  },
+  "chunk": {
+    "array": "line_items",
+    "max_chars": 4500
+  }
+}
