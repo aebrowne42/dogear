@@ -2,12 +2,12 @@
 // checked quotes, the privacy rule, backfilling old documents, boxes on the page, ownership, and search by meaning.
 import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
-import { mkdtempSync, rmSync, existsSync, unlinkSync } from "node:fs";
+import { mkdtempSync, existsSync, unlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { startMockLlm } from "./helpers/mock-llm.js";
 import { makePdf } from "./helpers/pdf.js";
+import { startServer, stopServer, removeDir } from "./helpers/server.js";
 
 // modules that store files read DATA_DIR when first imported: point it at a temp dir first
 const unitDir = mkdtempSync(join(tmpdir(), "dogear-rag-unit-"));
@@ -16,6 +16,7 @@ const { chunkPages, documentText, saveText, layoutText, tableText } = await impo
 const { tokenize, stem, searchPassages, filterDocs, markTerms } = await import("../lib/retrieve.js");
 const { routeQuestion, verifyQuote, checkAnswer, passagesAllowed, quoteRects, passagesText } = await import("../lib/answer.js");
 const { readTable } = await import("../lib/table.js");
+const { closeDb } = await import("../lib/db.js");
 
 // ------------------------------------------------------------------ a three-page lease
 const LEASE = [
@@ -162,21 +163,14 @@ before(async () => {
   dataDir = mkdtempSync(join(tmpdir(), "dogear-rag-"));
   const port = 39000 + Math.floor(Math.random() * 900);
   base = `http://localhost:${port}`;
-  server = spawn(process.execPath, ["server.js"], {
-    cwd: new URL("..", import.meta.url).pathname,
-    env: { ...process.env, PORT: String(port), DATA_DIR: dataDir, LLM_URL: mock.url, OCR: "off", ADMIN_USERNAME: ADMIN.username, ADMIN_PASSWORD: ADMIN.password },
-    stdio: ["ignore", "pipe", "inherit"],
-  });
-  await new Promise((resolve, reject) => {
-    server.stdout.on("data", (d) => String(d).includes("http://") && resolve());
-    server.on("exit", (c) => reject(new Error(`server exited early (${c})`)));
-  });
+  server = await startServer({ PORT: String(port), DATA_DIR: dataDir, LLM_URL: mock.url, OCR: "off", ADMIN_USERNAME: ADMIN.username, ADMIN_PASSWORD: ADMIN.password });
   cookie = await signIn(ADMIN.username, ADMIN.password);
 });
 after(async () => {
-  server?.kill();
+  await stopServer(server);
   await mock?.close();
-  for (const d of [dataDir, unitDir]) if (d) rmSync(d, { recursive: true, force: true });
+  closeDb(); // this process's own database, in unitDir: Windows can't delete an open file
+  for (const d of [dataDir, unitDir]) removeDir(d);
 });
 const j = async (path, opts = {}, as = cookie) => {
   const res = await fetch(base + path, { ...opts, headers: { ...(opts.headers ?? {}), ...(as ? { Cookie: as } : {}) } });

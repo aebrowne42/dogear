@@ -1,10 +1,10 @@
 // LOCAL_ONLY_USERS: named accounts work only straight from this machine, never through a proxy or tunnel.
 import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { startServer, stopServer, removeDir } from "./helpers/server.js";
 
 const ADMIN = { username: "admin", password: "correct horse battery staple" };
 const FRIEND = { username: "friend", password: "another long passphrase here" };
@@ -19,24 +19,16 @@ before(async () => {
   dataDir = mkdtempSync(join(tmpdir(), "dogear-test-"));
   const port = 40000 + Math.floor(Math.random() * 1000);
   base = `http://localhost:${port}`;
-  server = spawn(process.execPath, ["server.js"], {
-    cwd: new URL("..", import.meta.url).pathname,
-    env: { ...process.env, PORT: String(port), DATA_DIR: dataDir, TRUST_PROXY: "1", LOCAL_ONLY_USERS: " Admin, casey ", ADMIN_USERNAME: ADMIN.username, ADMIN_PASSWORD: ADMIN.password },
-    stdio: ["ignore", "pipe", "inherit"],
-  });
-  await new Promise((resolve, reject) => {
-    server.stdout.on("data", (d) => String(d).includes("http://") && resolve());
-    server.on("exit", (c) => reject(new Error(`server exited early (${c})`)));
-  });
+  server = await startServer({ PORT: String(port), DATA_DIR: dataDir, TRUST_PROXY: "1", LOCAL_ONLY_USERS: " Admin, casey ", ADMIN_USERNAME: ADMIN.username, ADMIN_PASSWORD: ADMIN.password });
   const res = await signIn(ADMIN);
   assert.equal(res.status, 200);
   adminCookie = cookieOf(res);
   const made = await fetch(`${base}/api/users`, { method: "POST", headers: { "Content-Type": "application/json", Cookie: adminCookie }, body: JSON.stringify(FRIEND) });
   assert.equal(made.status, 201);
 });
-after(() => {
-  server?.kill();
-  if (dataDir) rmSync(dataDir, { recursive: true, force: true });
+after(async () => {
+  await stopServer(server);
+  removeDir(dataDir);
 });
 
 test("a local-only account with the right password is refused through the tunnel, like a wrong password", async () => {

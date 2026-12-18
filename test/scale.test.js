@@ -3,11 +3,11 @@
 // into the database.
 import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
 import { mkdtempSync, rmSync, existsSync, statSync, writeFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { startMockLlm } from "./helpers/mock-llm.js";
+import { startServer, stopServer, removeDir } from "./helpers/server.js";
 
 const ADMIN = { username: "boss", password: "a long enough password 1" };
 let mock, dataDir, server, base, cookie;
@@ -15,15 +15,7 @@ const port = 40000 + Math.floor(Math.random() * 900);
 base = `http://localhost:${port}`;
 
 async function start() {
-  server = spawn(process.execPath, ["server.js"], {
-    cwd: new URL("..", import.meta.url).pathname,
-    env: { ...process.env, PORT: String(port), DATA_DIR: dataDir, LLM_URL: mock.url, OCR: "off", ADMIN_USERNAME: ADMIN.username, ADMIN_PASSWORD: ADMIN.password },
-    stdio: ["ignore", "pipe", "inherit"],
-  });
-  await new Promise((resolve, reject) => {
-    server.stdout.on("data", (d) => String(d).includes("http://") && resolve());
-    server.on("exit", (c) => reject(new Error(`server exited early (${c})`)));
-  });
+  server = await startServer({ PORT: String(port), DATA_DIR: dataDir, LLM_URL: mock.url, OCR: "off", ADMIN_USERNAME: ADMIN.username, ADMIN_PASSWORD: ADMIN.password });
 }
 async function stop(signal = "SIGTERM") {
   const s = server;
@@ -36,9 +28,9 @@ before(async () => {
   cookie = await signIn(ADMIN.username, ADMIN.password);
 });
 after(async () => {
-  server?.kill();
+  await stopServer(server);
   await mock?.close();
-  if (dataDir) rmSync(dataDir, { recursive: true, force: true });
+  removeDir(dataDir);
 });
 
 const j = async (path, opts = {}, as = cookie) => {

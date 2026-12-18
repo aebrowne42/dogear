@@ -7,17 +7,28 @@ The **Help** tab in the app answers the everyday questions in plainer words.
 Each account chooses its own under **Settings › AI provider**: LM Studio (the address of a server you already run), OpenAI or Anthropic (your own
 API key). There is no default. Until an account has chosen, its documents are saved and searchable but not read (healthcare files are
 parsed without a model and always work). `LLM_URL` and `LLM_MODEL` together set a local default for accounts that haven't chosen.
+An admin can also share one connection with everyone (below).
 
 - **Checked before it is stored.** Saving lists the models with the provider (or the LM Studio server), so a wrong key,
   an address nothing answers at, or a model that isn't there is refused on the spot.
 - **Stored encrypted, never shown again.** Keys and tokens are encrypted (AES-256-GCM) in `data/connections/<user id>.json`
-  (owner-only file) with a server secret: `CONNECTION_SECRET` if set, otherwise a random key generated once into
-  `data/secret.key`. Back that file up with `data/`: without it, stored keys can't be decrypted and every account has to enter
-  its key again. The browser only ever sees the last four characters. Each provider's key is kept separately, so
-  switching to another provider and back needs no key typed again; *Remove this setting* stops using a provider but keeps
-  the keys, *Forget the saved … key* deletes one. Deleting an account deletes its connections and keys.
+  (owner-only file; Windows has no such file modes, so there it has the permissions of the folder `data/` is in) with a server
+  secret: `CONNECTION_SECRET` if set, otherwise a random key generated once into `data/secret.key`. Back that file up with
+  `data/`: without it, stored keys can't be decrypted and every account has to enter its key again. The browser only ever sees
+  the last four characters. Each provider's key is kept separately, so switching to another provider and back needs no key
+  typed again; *Remove this setting* stops using a provider but keeps the keys, *Forget the saved … key* deletes one. Deleting
+  an account deletes its connections and keys.
 - **One account can't use another's key.** Every model call (upload, summary, schema suggestion, question) runs with the
-  connection of the account it is for.
+  connection of the account it is for. The only shared key is the organization's, which an admin shares on purpose.
+- **The organization's connection.** An admin sets up one connection on the Users tab (*Shared AI connection*), checked
+  and stored like an account's, in `data/connections/org.json`. Every account is offered it under Settings › AI provider as
+  *Shared by your organization*; only those that choose it use it (saved as `active: "org"` in their own file, their own keys
+  kept). They learn the provider and the model, never the key, its last characters or an LM Studio address (not in
+  Settings, `/api/health`, the Ask tab's status or `/api/me`). The model is the admin's choice. Its readings bill the admin's
+  key; the hourly number of readings for regular accounts still applies. Consent to send passages for *Ask* is kept apart from
+  the same provider used with one's own key (`consent_provider: "org:anthropic"`). *Stop sharing* keeps the admin's saved key;
+  accounts that had chosen it then have no provider until they choose one (or the server default reads for them), and get it
+  back if it is shared again. An older version sees those accounts as having chosen nothing.
 - **LM Studio addresses are per account.** Any signed-in account can point the server at an address of its choosing on your
   network (only `http`/`https`; what a server at that address answers is not shown back, beyond LM Studio's own error
   messages). Only give accounts to people you trust with that.
@@ -533,6 +544,15 @@ a model or a prompt change instead of an impression.
 - **Admins** (Users tab) create users (a one-time password is generated unless one is typed), make them admin or user, disable
   them, reset their password, or delete them (with their documents). Admins can't change, disable or delete their own account
   there, and the last active admin can't be removed. Every password set by someone else must be changed at the next sign-in.
+- **Creating an account oneself** (`lib/serversettings.js`; Users tab › *Who can create an account*). `closed`: only admins
+  add people; the default, and what a library from before this setting gets. `approval`: the sign-in page offers *Create
+  one*; the account is saved with `pending: true` and `disabled: true` and can't sign in until an admin approves it (*Approve*,
+  which enables it; *Delete* turns it down). The right password then gets "waiting for approval", a wrong one the usual
+  generic error. The number waiting shows beside Users. `open`: the account is signed in at once. Either way it is a plain
+  user (never admin) with the password it chose, an empty library and no AI provider until it picks one, and it is marked
+  `signed_up`. Stored in `data/server-settings.json`; until an admin chooses, `REGISTRATION` decides. Limits: 10 tries per
+  address an hour (made or refused; `TRUST_PROXY` decides what the address is), at most 100 accounts waiting at once. There is
+  no limit on how much an account stores yet, and no email check, so anyone who can reach the page can use the server's disk.
 - **Passwords:** at least 12 characters, not containing the username; stored as scrypt hashes (N=2^15, r=8, p=3) in
   `data/users.json`. Changing a password signs that account out everywhere else; disabling or resetting one signs it out at once.
 - **Sessions:** a random token in an `HttpOnly`, `SameSite=Strict` cookie (`Secure` when served over HTTPS); only its SHA-256 is
@@ -546,7 +566,8 @@ a model or a prompt change instead of an impression.
   password `admin`**, which must be changed at the first sign-in (nothing else works until it is). Sign in and change it
   straight away, before the server is reachable by anyone else. Documents and custom types stored before accounts existed are given to the first admin.
 - **Command line** (works while the server runs): `npm run users -- list | add <name> [--admin] [--password pw] [--keep] |
-  reset <name> [--password pw] [--keep] | disable <name> | enable <name> | role <name> admin|user`. In Docker:
+  reset <name> [--password pw] [--keep] | disable <name> | enable <name> | approve <name> | role <name> admin|user |
+  registration [closed|open|approval]`. In Docker:
   `docker compose exec app node scripts/users.mjs ...` (from `docker/`). This is also how to get back in if every admin password is lost.
 - **Remote access:** the server listens on localhost only. To reach it from elsewhere put HTTPS in front (a reverse proxy or a tunnel) and set `COOKIE_SECURE=1` and `TRUST_PROXY=1`. There is no MFA yet.
 
@@ -563,7 +584,7 @@ a model or a prompt change instead of an impression.
   session cookie: `curl -H "Authorization: Bearer $TOKEN" --data-binary @scan.pdf "http://localhost:3000/api/jobs?filename=scan.pdf&duplicates=skip"`.
   Shown once; only its SHA-256 is stored (`data/tokens.json`). Scope `upload` may only `POST /api/jobs` and read its jobs,
   `/api/me`, `/api/schemas`, `/api/filetypes`, `/api/health`; scope `full` may use the library like its owner. No token may
-  call `/api/auth/*`, `/api/users`, `/api/connection`, `/api/tokens` or `/api/webhooks`. A token stops working when revoked, when its account
+  call `/api/auth/*`, `/api/users`, `/api/registration`, `/api/connection`, `/api/org-connection`, `/api/tokens` or `/api/webhooks`. A token stops working when revoked, when its account
   is disabled or deleted or has its password reset by an admin; `LOCAL_ONLY_USERS` applies to tokens too, and a wrong token
   counts toward the address's sign-in throttle. `GET/POST /api/tokens` (`{name, scope}`), `DELETE /api/tokens/:id`.
 
@@ -590,6 +611,7 @@ with `secret`), `PATCH /api/webhooks/:id` `{events}`, `DELETE /api/webhooks/:id`
 | Var | Meaning |
 |---|---|
 | `ADMIN_USERNAME`, `ADMIN_PASSWORD` | the first admin, created only when no accounts exist |
+| `REGISTRATION` | who may create an account until an admin chooses on the Users tab: `closed` (default), `approval` or `open` |
 | `INBOX_DIR`, `INBOX` (`off`), `INBOX_KEEP` (`0` = delete taken files), `INBOX_SCAN_MS` (15000) | the watched folder |
 | `COOKIE_SECURE` | `1` = always mark the session cookie Secure (set when served over HTTPS) |
 | `TRUST_PROXY` | `1` = take the client address from `CF-Connecting-IP` / `X-Forwarded-For` for throttling (only behind a proxy you control) |
@@ -643,6 +665,9 @@ Email (optional): `SMTP_HOST`, `SMTP_PORT` (587, STARTTLS; 465 = TLS), `SMTP_SEC
 ## API
 Every `/api` call except sign-in needs the session cookie. `POST /api/auth/login` `{username, password}` (sets the cookie),
 `POST /api/auth/logout`, `POST /api/auth/password` `{current_password, new_password}`, `GET /api/me`; `GET /healthz` (no sign-in).
+Without sign-in too: `GET /api/auth/registration` → `{registration: "closed"|"open"|"approval"}`, `POST /api/auth/register`
+`{username, password}` → 201 signed in (sets the cookie), 202 `{pending: true, username}` when it waits for approval, 403
+`registration_closed`, 409 taken, 429 too many tries.
 
 `POST /api/jobs?schema=<id|auto>&filename=…&tags=a,b[&duplicates=skip][&ai=on|off]` (raw file body) → 202 `{id,status}` (with
 `duplicates=skip`, a file already stored or waiting answers 200 `{status:"duplicate", result_id|job_id}`); `GET /api/jobs`
@@ -659,9 +684,10 @@ list, validated) and `DELETE /api/prefs/home` (back to the default layout),
 `POST /api/results/:id/summary` (a job), `DELETE /api/results/:id/summary`, `POST /api/results/summaries` `{ids}` (one job,
 with `progress`), `GET /api/export.xlsx?q=&type=&tags=&untagged=1&ids=`, `PUT /api/results/:id/data` `{data, reviewed?}` (a hand correction), `POST /api/results/:id/revert`,
 `GET /api/compare?sides=a,b&months=&currency=&type=&field=&agg=`,
-`GET/PUT/DELETE /api/connection` (this account's AI provider: `{provider, model, api_key?, base_url?}`, `base_url` for LM Studio;
-the key is never returned; GET also says what the server default is),
-`POST /api/connection/models` `{provider, api_key?}` (the models a key can use),
+`GET/PUT/DELETE /api/connection` (this account's AI provider: `{provider, model, api_key?, base_url?}`, `base_url` for LM Studio,
+or `{provider: "org"}` for the organization's connection, 409 `no_org_connection` when there is none; the key is never
+returned; GET also says what the server default is and what the organization shares, `org: {provider, provider_label, model}`),
+`POST /api/connection/models` `{provider, api_key?}` (the models a key can use), `DELETE /api/connection/saved/:provider` (forget a key),
 `GET/PUT /api/settings` (`auto_summarize`, `uploads_no_ai`, `digest`, `max_text_chars`, `scan_text`, `scan_pages`, `scan_batch`), `POST /api/digest/send`, `GET /api/digest?days=`, `GET /api/digest.html`,
 `GET /api/alerts`, `POST /api/alerts/seen` `{ids}`,
 `GET /api/explore/catalog` (types, their columns and tables, saved reports), `POST /api/explore` `{spec}` (run a report), `POST /api/explore/profile` `{spec}` (the overview of the rows it selects),
@@ -679,4 +705,7 @@ each best-matching document answered on its own, then combined; answers from `/a
 `GET /api/results/:id/table?rows=` (a CSV read as a table: rows as in the file, the column matching, the fields it can use),
 `PUT /api/results/:id/table` `{columns: [{column, target, negate?}]}` (save your own matching for this layout and re-read; returns a job),
 `GET /api/results/:id/pages/:n` (page image), `GET /api/results/:id/source` (original file), `GET /api/health`, `GET /api/filetypes`.
-Admins: `GET/POST /api/users`, `PATCH /api/users/:id` (`{role}`, `{disabled}`, `{reset_password: true}`), `DELETE /api/users/:id`.
+Admins: `GET/POST /api/users` (each user has `pending` and `signed_up`), `PATCH /api/users/:id` (`{role}`, `{disabled}`;
+`{disabled: false}` approves a waiting account, `{reset_password: true}`), `DELETE /api/users/:id`, `GET/PUT /api/registration` `{registration}`. The organization's AI connection: `GET/PUT/DELETE
+/api/org-connection`, `POST /api/org-connection/models`, `DELETE /api/org-connection/saved/:provider`, the same bodies as
+`/api/connection`; GET, PUT and DELETE also return `used_by` (how many accounts chose it) and `readings_per_hour`.

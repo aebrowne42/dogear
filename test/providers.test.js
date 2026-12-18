@@ -2,11 +2,11 @@
 // both providers' APIs (test/helpers/mock-llm.js), and no server-wide model (LLM_URL unset), the way this branch ships.
 import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
-import { mkdtempSync, readFileSync, readdirSync, statSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { startMockLlm, startMockAnthropic, CANNED } from "./helpers/mock-llm.js";
+import { startServer, stopServer, removeDir } from "./helpers/server.js";
 
 const sample = (n) => readFileSync(new URL(`../samples/${n}`, import.meta.url));
 const OPENAI_KEY = "sk-test-openai-0123456789abcdef", ANTHROPIC_KEY = "sk-ant-test-0123456789abcdefWXYZ";
@@ -19,23 +19,15 @@ before(async () => {
   dataDir = mkdtempSync(join(tmpdir(), "dogear-providers-"));
   const port = 39000 + Math.floor(Math.random() * 1000);
   base = `http://localhost:${port}`;
-  server = spawn(process.execPath, ["server.js"], {
-    cwd: new URL("..", import.meta.url).pathname,
-    env: { ...process.env, PORT: String(port), DATA_DIR: dataDir, LLM_URL: "", CONNECTION_SECRET: "",
-      OPENAI_BASE_URL: openai.url, ANTHROPIC_BASE_URL: anthropic.url, OCR: "0",
-      ADMIN_USERNAME: ADMIN.username, ADMIN_PASSWORD: ADMIN.password },
-    stdio: ["ignore", "pipe", "inherit"],
-  });
-  await new Promise((resolve, reject) => {
-    server.stdout.on("data", (d) => String(d).includes("http://") && resolve());
-    server.on("exit", (c) => reject(new Error(`server exited early (${c})`)));
-  });
+  server = await startServer({ PORT: String(port), DATA_DIR: dataDir, LLM_URL: "", CONNECTION_SECRET: "",
+    OPENAI_BASE_URL: openai.url, ANTHROPIC_BASE_URL: anthropic.url, OCR: "0",
+    ADMIN_USERNAME: ADMIN.username, ADMIN_PASSWORD: ADMIN.password });
   admin = await signIn(ADMIN.username, ADMIN.password);
 });
 after(async () => {
-  server?.kill();
+  await stopServer(server);
   await openai?.close(); await anthropic?.close();
-  if (dataDir) rmSync(dataDir, { recursive: true, force: true });
+  removeDir(dataDir);
 });
 
 const j = async (path, opts = {}, as = admin) => {
@@ -115,8 +107,10 @@ test("a key is checked with the provider before it is stored, and never comes ba
   assert.equal(files.length, 1);
   const stored = readFileSync(join(dir, files[0]), "utf8");
   assert.ok(!stored.includes(ANTHROPIC_KEY) && !stored.includes(ANTHROPIC_KEY.slice(4, -4)), "the key is not stored in the clear");
-  assert.equal(statSync(join(dir, files[0])).mode & 0o077, 0, "connection file is owner-only");
-  assert.equal(statSync(join(dataDir, "secret.key")).mode & 0o077, 0, "the server secret is owner-only");
+  if (process.platform !== "win32") { // Windows has no such modes: a file there has its folder's permissions
+    assert.equal(statSync(join(dir, files[0])).mode & 0o077, 0, "connection file is owner-only");
+    assert.equal(statSync(join(dataDir, "secret.key")).mode & 0o077, 0, "the server secret is owner-only");
+  }
 });
 
 test("Anthropic reads a document: structured output where the schema allows, the schema in the instructions where it is too big", async () => {
@@ -302,13 +296,8 @@ test("a server default (LLM_URL) reads documents for accounts that haven't chose
   const lm = await startMockLlm();
   const dir = mkdtempSync(join(tmpdir(), "dogear-default-"));
   const p2 = 39000 + Math.floor(Math.random() * 1000);
-  const srv = spawn(process.execPath, ["server.js"], {
-    cwd: new URL("..", import.meta.url).pathname,
-    env: { ...process.env, PORT: String(p2), DATA_DIR: dir, LLM_URL: lm.url, LLM_MODEL: "mock-model", OCR: "0", ADMIN_USERNAME: "admin", ADMIN_PASSWORD: ADMIN.password },
-    stdio: ["ignore", "pipe", "inherit"],
-  });
+  const srv = await startServer({ PORT: String(p2), DATA_DIR: dir, LLM_URL: lm.url, LLM_MODEL: "mock-model", OCR: "0", ADMIN_USERNAME: "admin", ADMIN_PASSWORD: ADMIN.password });
   try {
-    await new Promise((resolve, reject) => { srv.stdout.on("data", (d) => String(d).includes("http://") && resolve()); srv.on("exit", (c) => reject(new Error(`server exited early (${c})`))); });
     const b2 = `http://localhost:${p2}`;
     const login = await fetch(b2 + "/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: "admin", password: ADMIN.password }) });
     const c2 = (login.headers.get("set-cookie") ?? "").split(";")[0];
@@ -323,7 +312,7 @@ test("a server default (LLM_URL) reads documents for accounts that haven't chose
     assert.equal(job.status, "done", job.error);
     assert.ok(lm.calls.length >= 2 && lm.calls.every((c) => c.model === "mock-model"));
   } finally {
-    srv.kill(); await lm.close(); rmSync(dir, { recursive: true, force: true });
+    await stopServer(srv); await lm.close(); removeDir(dir);
   }
 });
 

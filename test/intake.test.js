@@ -2,12 +2,12 @@
 // (cached and compressed), a statement of a hand-made type read again when rows were lost, and bills matched to payments.
 import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
-import { mkdtempSync, readFileSync, existsSync, rmSync, mkdirSync, writeFileSync, readdirSync, symlinkSync } from "node:fs";
+import { mkdtempSync, readFileSync, existsSync, mkdirSync, writeFileSync, readdirSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 import { startMockLlm } from "./helpers/mock-llm.js";
 import { makePdf } from "./helpers/pdf.js";
+import { startServer, stopServer, removeDir } from "./helpers/server.js";
 
 const sample = (n) => readFileSync(new URL(`../samples/${n}`, import.meta.url));
 let mock, server, base, dataDir, cookie = "";
@@ -18,24 +18,16 @@ before(async () => {
   dataDir = mkdtempSync(join(tmpdir(), "dogear-intake-"));
   const port = 39000 + Math.floor(Math.random() * 900);
   base = `http://localhost:${port}`;
-  server = spawn(process.execPath, ["server.js"], {
-    cwd: new URL("..", import.meta.url).pathname,
-    env: { ...process.env, PORT: String(port), DATA_DIR: dataDir, LLM_URL: mock.url, OCR: "off", ADMIN_USERNAME: ADMIN.username, ADMIN_PASSWORD: ADMIN.password,
-      INBOX_SCAN_MS: "150", INBOX_SETTLE_MS: "1", INBOX: "", INBOX_DIR: "", BASE_PATH: "", LOCAL_ONLY_USERS: "" },
-    stdio: ["ignore", "pipe", "inherit"],
-  });
-  await new Promise((resolve, reject) => {
-    server.stdout.on("data", (d) => String(d).includes("http://") && resolve());
-    server.on("exit", (c) => reject(new Error(`server exited early (${c})`)));
-  });
+  server = await startServer({ PORT: String(port), DATA_DIR: dataDir, LLM_URL: mock.url, OCR: "off", ADMIN_USERNAME: ADMIN.username, ADMIN_PASSWORD: ADMIN.password,
+    INBOX_SCAN_MS: "150", INBOX_SETTLE_MS: "1", INBOX: "", INBOX_DIR: "", BASE_PATH: "", LOCAL_ONLY_USERS: "" });
   const res = await post("/api/auth/login", ADMIN, "POST", {});
   assert.equal(res.status, 200, JSON.stringify(res.body));
   cookie = (res.headers.get("set-cookie") ?? "").split(";")[0];
 });
 after(async () => {
-  server?.kill();
+  await stopServer(server);
   await mock?.close();
-  if (dataDir) rmSync(dataDir, { recursive: true, force: true }); // our own temp dir
+  removeDir(dataDir); // our own temp dir
 });
 
 /** `auth`: headers that say who is calling (default: the admin's session cookie). */
@@ -129,7 +121,7 @@ test("API tokens: shown once, stored hashed; an upload token only adds documents
 
 test("the watched folder: files dropped in an account's inbox are read into its library; a subfolder is a tag; nothing is read twice", async () => {
   const st = (await j("/api/settings")).body;
-  assert.equal(st.inbox.folder, "inbox/admin/"); assert.equal(st.inbox.path, join(dataDir, "inbox", "admin") + "/");
+  assert.equal(st.inbox.folder, "inbox/admin/"); assert.equal(st.inbox.path, join(dataDir, "inbox", "admin") + sep);
   const inbox = join(dataDir, "inbox", "admin");
   await until(() => existsSync(inbox), "the inbox folder to be made");
   mkdirSync(join(inbox, "Taxes 2026"));

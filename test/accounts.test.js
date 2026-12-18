@@ -2,13 +2,13 @@
 // accounts existed. The first admin is created at startup with the password "admin", which must be changed at first sign-in.
 import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
-import { spawn, execFileSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, writeFileSync, existsSync, rmSync, readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, mkdirSync, writeFileSync, existsSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { startMockLlm } from "./helpers/mock-llm.js";
+import { ROOT, startServer, stopServer, removeDir } from "./helpers/server.js";
 
-const ROOT = new URL("..", import.meta.url).pathname;
 const LEGACY_ID = "11111111-2222-3333-4444-555555555555";
 let mock, server, base, dataDir, log = "";
 let boss = ""; // the first admin's cookie
@@ -24,19 +24,12 @@ before(async () => {
   }));
   const port = 39000 + Math.floor(Math.random() * 1000);
   base = `http://localhost:${port}`;
-  server = spawn(process.execPath, ["server.js"], {
-    cwd: ROOT, env: { ...process.env, PORT: String(port), DATA_DIR: dataDir, LLM_URL: mock.url, ADMIN_USERNAME: "Boss", ADMIN_PASSWORD: "" },
-    stdio: ["ignore", "pipe", "inherit"],
-  });
-  await new Promise((resolve, reject) => {
-    server.stdout.on("data", (d) => { log += d; if (log.includes("http://")) resolve(); });
-    server.on("exit", (c) => reject(new Error(`server exited early (${c})`)));
-  });
+  server = await startServer({ PORT: String(port), DATA_DIR: dataDir, LLM_URL: mock.url, ADMIN_USERNAME: "Boss", ADMIN_PASSWORD: "" }, { onOutput: (s) => { log += s; } });
 });
 after(async () => {
-  server?.kill();
+  await stopServer(server);
   await mock?.close();
-  if (dataDir) rmSync(dataDir, { recursive: true, force: true });
+  removeDir(dataDir);
 });
 
 const req = async (path, { method = "GET", body, cookie, headers = {} } = {}) => {

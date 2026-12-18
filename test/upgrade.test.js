@@ -42,6 +42,13 @@ for (const name of libraries) test(`${name} opens with nothing missing`, async (
     assert.deepEqual((await j("/api/results/page?q=flowerpot")).items.map((r) => r.filename), ["private-note.txt"], "found by its text: the search index is made again");
     assert.ok((await j("/api/schemas")).some((s) => s.id === "meter-note"), "a type of one's own");
     assert.equal((await j("/api/settings")).text_limit.chars, 123456, "settings");
+    // who may create an account: closed when the library is older than the setting, else as it was left, with a sign-up still waiting
+    const saved = existsSync(join(FIXTURES, name, "server-settings.json"));
+    assert.equal((await (await fetch(`${base}/api/auth/registration`)).json()).registration, saved ? "approval" : "closed", "registration");
+    if (saved) {
+      const waiting = await fetch(`${base}/api/auth/login`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: "jamie.rivera", password: "jamie's own long password" }) });
+      assert.equal(waiting.status, 403, "an account waiting for approval still waits");
+    }
   } finally { server.kill(); await gone; }
 });
 

@@ -1,11 +1,11 @@
 // CSV / TSV read as tables: the model matches columns once per layout, the rows are copied over exactly (lib/table.js).
 import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
-import { mkdtempSync, rmSync, readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { startMockLlm } from "./helpers/mock-llm.js";
+import { startServer, stopServer, removeDir } from "./helpers/server.js";
 import {
   parseRecords, readTable, parseNumber, toIsoDate, dateOrder, tableTargets, cleanMapping, applyMapping, layoutSignature, mappingSchema, mappingPrompt,
 } from "../lib/table.js";
@@ -160,21 +160,13 @@ before(async () => {
   dataDir = mkdtempSync(join(tmpdir(), "dogear-table-"));
   const port = 39000 + Math.floor(Math.random() * 900);
   base = `http://localhost:${port}`;
-  server = spawn(process.execPath, ["server.js"], {
-    cwd: new URL("..", import.meta.url).pathname,
-    env: { ...process.env, PORT: String(port), DATA_DIR: dataDir, LLM_URL: mock.url, RATE_LIMIT_PER_HOUR: "3", ADMIN_USERNAME: ADMIN.username, ADMIN_PASSWORD: ADMIN.password },
-    stdio: ["ignore", "pipe", "inherit"],
-  });
-  await new Promise((resolve, reject) => {
-    server.stdout.on("data", (d) => String(d).includes("http://") && resolve());
-    server.on("exit", (c) => reject(new Error(`server exited early (${c})`)));
-  });
+  server = await startServer({ PORT: String(port), DATA_DIR: dataDir, LLM_URL: mock.url, RATE_LIMIT_PER_HOUR: "3", ADMIN_USERNAME: ADMIN.username, ADMIN_PASSWORD: ADMIN.password });
   cookie = await signIn(ADMIN.username, ADMIN.password);
 });
 after(async () => {
-  server?.kill();
+  await stopServer(server);
   await mock?.close();
-  if (dataDir) rmSync(dataDir, { recursive: true, force: true });
+  removeDir(dataDir);
 });
 
 const j = async (path, opts = {}, as = cookie) => {

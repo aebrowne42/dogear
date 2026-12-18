@@ -17,8 +17,9 @@ const { lastSlot, zoned, runScheduled, sanitizeDigest } = await import("../lib/s
 const { createUser } = await import("../lib/users.js");
 const { setPref, getPrefs } = await import("../lib/prefs.js");
 const { RESULTS_DIR } = await import("../lib/paths.js");
+const { closeDb } = await import("../lib/db.js");
 
-after(() => rmSync(dataDir, { recursive: true, force: true }));
+after(() => { closeDb(); rmSync(dataDir, { recursive: true, force: true }); }); // closed first: Windows can't delete an open file
 
 // ------------------------------------------------------------------ a fake SMTP server (plain, AUTH advertised)
 function fakeSmtp({ rcptCode = 250, auth = true } = {}) {

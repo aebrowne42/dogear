@@ -3,12 +3,12 @@
 // private documents must never be in one.
 import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
-import { mkdtempSync, readFileSync, existsSync, rmSync, writeFileSync, readdirSync } from "node:fs";
+import { mkdtempSync, readFileSync, existsSync, writeFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { startMockLlm } from "./helpers/mock-llm.js";
 import { makePdf } from "./helpers/pdf.js";
+import { startServer, stopServer, removeDir } from "./helpers/server.js";
 
 const sample = (n) => readFileSync(new URL(`../samples/${n}`, import.meta.url));
 const ADMIN = { username: "admin", password: "correct horse battery staple" };
@@ -24,23 +24,15 @@ before(async () => {
   dataDir = mkdtempSync(join(tmpdir(), "dogear-noai-"));
   const port = 39000 + Math.floor(Math.random() * 900);
   base = `http://localhost:${port}`;
-  server = spawn(process.execPath, ["server.js"], {
-    cwd: new URL("..", import.meta.url).pathname,
-    env: { ...process.env, PORT: String(port), DATA_DIR: dataDir, LLM_URL: mock.url, OCR: "off", ADMIN_USERNAME: ADMIN.username, ADMIN_PASSWORD: ADMIN.password,
-      INBOX_SCAN_MS: "150", INBOX_SETTLE_MS: "1", INBOX: "", INBOX_DIR: "", INBOX_KEEP: "0", AI_RETRY_MS: "200", BASE_PATH: "", LOCAL_ONLY_USERS: "" },
-    stdio: ["ignore", "pipe", "ignore"],
-  });
-  await new Promise((resolve, reject) => {
-    server.stdout.on("data", (d) => String(d).includes("http://") && resolve());
-    server.on("exit", (c) => reject(new Error(`server exited early (${c})`)));
-  });
+  server = await startServer({ PORT: String(port), DATA_DIR: dataDir, LLM_URL: mock.url, OCR: "off", ADMIN_USERNAME: ADMIN.username, ADMIN_PASSWORD: ADMIN.password,
+    INBOX_SCAN_MS: "150", INBOX_SETTLE_MS: "1", INBOX: "", INBOX_DIR: "", INBOX_KEEP: "0", AI_RETRY_MS: "200", BASE_PATH: "", LOCAL_ONLY_USERS: "" }, { stderr: "ignore" });
   const res = await post("/api/auth/login", ADMIN, "POST", {});
   cookie = (res.headers.get("set-cookie") ?? "").split(";")[0];
 });
 after(async () => {
-  server?.kill();
+  await stopServer(server);
   await mock?.close();
-  if (dataDir) rmSync(dataDir, { recursive: true, force: true }); // our own temp dir
+  removeDir(dataDir); // our own temp dir
 });
 
 const j = async (path, opts = {}, auth = { Cookie: cookie }) => {

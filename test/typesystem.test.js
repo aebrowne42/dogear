@@ -2,11 +2,11 @@
 // for auto-detect and deleted, with the documents read as it kept in step all the way.
 import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, readdirSync } from "node:fs";
+import { mkdtempSync, readFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { startMockLlm } from "./helpers/mock-llm.js";
+import { startServer, stopServer, removeDir } from "./helpers/server.js";
 
 const sample = (n) => readFileSync(new URL(`../samples/${n}`, import.meta.url));
 let mock, server, base, dataDir, cookie = "";
@@ -17,19 +17,11 @@ before(async () => {
   dataDir = mkdtempSync(join(tmpdir(), "dogear-types-"));
   const port = 40000 + Math.floor(Math.random() * 900);
   base = `http://localhost:${port}`;
-  server = spawn(process.execPath, ["server.js"], {
-    cwd: new URL("..", import.meta.url).pathname,
-    env: { ...process.env, PORT: String(port), DATA_DIR: dataDir, LLM_URL: mock.url, OCR: "off", ADMIN_USERNAME: ADMIN.username, ADMIN_PASSWORD: ADMIN.password, INBOX: "off", BASE_PATH: "", LOCAL_ONLY_USERS: "" },
-    stdio: ["ignore", "pipe", "inherit"],
-  });
-  await new Promise((resolve, reject) => {
-    server.stdout.on("data", (d) => String(d).includes("http://") && resolve());
-    server.on("exit", (c) => reject(new Error(`server exited early (${c})`)));
-  });
+  server = await startServer({ PORT: String(port), DATA_DIR: dataDir, LLM_URL: mock.url, OCR: "off", ADMIN_USERNAME: ADMIN.username, ADMIN_PASSWORD: ADMIN.password, INBOX: "off", BASE_PATH: "", LOCAL_ONLY_USERS: "" });
   const res = await post("/api/auth/login", ADMIN);
   cookie = (res.headers.get("set-cookie") ?? "").split(";")[0];
 });
-after(async () => { server?.kill(); await mock?.close(); if (dataDir) rmSync(dataDir, { recursive: true, force: true }); });
+after(async () => { await stopServer(server); await mock?.close(); removeDir(dataDir); });
 
 const j = async (path, opts = {}) => {
   const res = await fetch(base + path, { ...opts, headers: { ...(opts.headers ?? {}), Cookie: cookie } });

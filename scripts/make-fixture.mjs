@@ -45,11 +45,14 @@ try {
   await call(`/api/results/${invoice}/data`, "PUT", { data: { ...rec.data, invoice_number: "INV-1042-B" }, reviewed: true }); // corrected by hand
   await add("private-note.txt", Buffer.from("The spare key is under the blue flowerpot."), { ai: "off" }); // kept away from AI
   await call("/api/settings", "PUT", { max_text_chars: 123456 });
+  await call("/api/registration", "PUT", { registration: "approval" }); // anyone may ask for an account; one is waiting
+  const signup = await fetch(`${base}/api/auth/register`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: "jamie.rivera", password: "jamie's own long password" }) });
+  if (signup.status !== 202) throw new Error(`sign-up: ${signup.status} ${await signup.text()}`);
 } finally { server.kill(); await gone; await mock.close(); }
 
 mkdirSync(out, { recursive: true });
 // not the parts that are made again or that belong to one server: the database, sessions, the key, page images, OCR data
-for (const e of ["results", "text", "schemas", "prefs", "users.json"]) if (existsSync(join(data, e))) cpSync(join(data, e), join(out, e), { recursive: true });
+for (const e of ["results", "text", "schemas", "prefs", "users.json", "server-settings.json"]) if (existsSync(join(data, e))) cpSync(join(data, e), join(out, e), { recursive: true });
 for (const id of readdirSync(join(data, "files"))) { mkdirSync(join(out, "files", id), { recursive: true }); cpSync(join(data, "files", id, "original"), join(out, "files", id, "original")); }
 rmSync(data, { recursive: true, force: true });
 console.log(`Saved ${out}`);

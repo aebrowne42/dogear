@@ -6,7 +6,7 @@
 //   node scripts/reverify.mjs --write         apply (first copies data/results to data/results.bak-<timestamp>)
 //   node scripts/reverify.mjs --no-ocr        do not OCR stored scans
 //   node scripts/reverify.mjs <id> [<id>...]  only these results
-import { readdir, readFile, writeFile, rename, cp } from "node:fs/promises";
+import { readdir, readFile, writeFile, cp } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
 const args = process.argv.slice(2);
@@ -15,6 +15,7 @@ if (args.includes("--no-ocr")) process.env.OCR = "off";
 const only = new Set(args.filter((a) => !a.startsWith("--")));
 
 const { RESULTS_DIR } = await import("../lib/paths.js");
+const { replaceFile } = await import("../lib/replace.js");
 const { getSchema } = await import("../lib/schemas.js");
 const { prepareInput, locateLayout, verifyExtraction, reviewReasons } = await import("../lib/extract.js");
 const { normalizeData } = await import("../lib/normalize.js");
@@ -67,7 +68,7 @@ for (const f of files) {
   const next = { ...rec, data, validation: { errors: v.errors, warnings }, core, grounding, needs_review: reasons.length > 0, review_reasons: reasons };
   // temp file + rename: never half a file, and a running server sees the directory change and re-reads it
   await writeFile(`${dir}/${f}.reverify.tmp`, JSON.stringify(next, null, 2));
-  await rename(`${dir}/${f}.reverify.tmp`, `${dir}/${f}`);
+  await replaceFile(`${dir}/${f}.reverify.tmp`, `${dir}/${f}`);
 }
 console.log(`\n${changed} of ${files.length} result(s) ${write ? "updated" : "would change; run with --write to apply"}${write && backedUp ? ` (backup: ${dir.replace(/\/$/, "")}.bak-${stamp})` : ""}.`);
 await shutdownOcr();

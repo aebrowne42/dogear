@@ -50,10 +50,12 @@ Settings, updates, backups and moving a library are covered in [docker/README.md
    and wait to be read.
    - **OpenAI** or **Anthropic:** paste your API key and pick a model. What you upload is sent to that company and billed to your key.
    - **LM Studio:** enter the address of your running server and pick a model. Setting up LM Studio itself isn't covered here.
+   - **Shared by your organization:** when an admin has set up one connection for everyone on the **Users** tab.
    - **No AI:** turn on **Settings › Documents without AI** to keep everything you add away from any model.
 3. Drop a file on the page. There are harmless ones in [`samples/`](samples).
 
-Admins add more accounts on the **Users** tab. The **Help** tab explains the rest.
+Admins add more accounts on the **Users** tab. There they can also let people create their own account on the sign-in page,
+with or without an admin's approval; it is off until an admin turns it on. The **Help** tab explains the rest.
 
 The first scan or photo downloads about 5 MB of English OCR data; after that OCR works offline. For other languages set `OCR_LANG`,
 for example `eng+spa`.
@@ -95,6 +97,8 @@ version back. Then start the app again. `npm run update -- --check` only tells y
   `COOKIE_SECURE=1` and `TRUST_PROXY=1`.
 - There is no two-factor sign-in yet. Use long passwords.
 - Only give accounts to people you trust: an account can point the server at an LM Studio address on your network.
+- Letting anyone create an account (Users tab) means anyone who can reach the page can use the server's disk: there is no
+  storage limit per account yet. Prefer *with approval*.
 
 More in [Accounts and security](docs/reference.md#accounts-and-security).
 
@@ -125,9 +129,14 @@ Then `sudo systemctl enable --now dogear`. The log is in `journalctl -u dogear`.
 
     npm test
 
-The tests use a stand-in model, so they need no AI provider and cost nothing. The first run downloads the OCR data. There is no build
-step: `server.js` has the routes, `lib/` the logic, `public/` the page and `schemas/` the built-in document types.
+The tests use a stand-in model, so they need no AI provider and cost nothing. The first run downloads the OCR data. They run on
+Windows, macOS and Linux. There is no build step: `server.js` has the routes, `lib/` the logic, `public/` the page and `schemas/`
+the built-in document types.
 [docs/reference.md](docs/reference.md) covers how each part works, every setting, and the API.
+
+## License
+
+MIT, see [LICENSE](LICENSE). The files below come with their own licences.
 
 ## Third-party files
 

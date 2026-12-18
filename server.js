@@ -25,20 +25,21 @@ import { deliver } from "./lib/notify.js";
 import { smtpConfig } from "./lib/smtp.js";
 import { WIDGETS } from "./lib/home.js";
 import { buildIdeas } from "./lib/ideas.js";
-import { authenticate, assertSameOrigin, login, logout, sessionCookie, clearCookie, requireAdmin } from "./lib/auth.js";
+import { authenticate, assertSameOrigin, login, logout, register, sessionCookie, clearCookie, requireAdmin } from "./lib/auth.js";
+import { serverSettings, setRegistration } from "./lib/serversettings.js";
 import { listUsers, createUser, updateUser, deleteUser, setPassword, getUserById, verifyPassword, generatePassword } from "./lib/users.js";
 import { destroyUserSessions, createSession } from "./lib/sessions.js";
 import { normalizeTags, parseTagParam, matchesTags, tagCounts, suggestTags } from "./lib/tags.js";
 import { suggestSchema } from "./lib/suggest.js";
 import { llmScope, listModels, DEFAULT_MODELS, defaultModel, DEFAULT_LOCAL_URL, DEFAULT_LOCAL_MODEL } from "./lib/llm.js";
-import { PROVIDERS, publicConnection, savedConnections, storedKey, setConnection, stopConnection, forgetProvider, deleteConnection, checkConnectionInput, normalizeBaseUrl } from "./lib/connections.js";
+import { PROVIDERS, ORG, publicConnection, savedConnections, storedKey, setConnection, stopConnection, forgetProvider, deleteConnection, checkConnectionInput, normalizeBaseUrl, offeredOrgConnection, usesOrgConnection, chooseOrgConnection } from "./lib/connections.js";
 import { ensureAdmin } from "./lib/bootstrap.js";
 import { submitJob, submitTask, getJob, activeJobFor, beingRead, listJobs, setJobHooks, resumeUploads, queuedWithHash, RATE_PER_HOUR } from "./lib/jobs.js";
 import { syncTexts } from "./lib/textindex.js";
 import { readText } from "./lib/doctext.js";
 import { searchPassages, filterDocs, indexStatus, countMatchingDocs, bestDocuments, findDocuments } from "./lib/retrieve.js";
 import { needsIndex, indexDocuments } from "./lib/indexer.js";
-import { routeQuestion, answerTarget, passagesAllowed, answerFromPassages, quoteRects, answerEachDocument, isWideQuestion } from "./lib/answer.js";
+import { routeQuestion, answerTarget, passagesAllowed, consentKey, answerFromPassages, quoteRects, answerEachDocument, isWideQuestion } from "./lib/answer.js";
 import { embeddingTarget, embeddingModels, embeddingStatus, embedDocuments, semanticRank, forgetVectors } from "./lib/embed.js";
 import { ocrEnabled } from "./lib/ocr.js";
 import { listTokens, createToken, revokeToken, revokeTokensFor } from "./lib/tokens.js";
@@ -162,7 +163,7 @@ function sanitizeRag(v, strict = false) {
   const e = o.embeddings && typeof o.embeddings === "object" ? o.embeddings : {};
   const model = typeof e.model === "string" && /^[A-Za-z0-9][A-Za-z0-9._:/@-]{0,127}$/.test(e.model) ? e.model : null;
   if (strict && e.model && !model) throw new HttpError(400, "Bad embedding model name");
-  const provider = typeof o.consent_provider === "string" && /^[a-z]{2,20}$/.test(o.consent_provider) ? o.consent_provider : null;
+  const provider = typeof o.consent_provider === "string" && /^(org:)?[a-z]{2,20}$/.test(o.consent_provider) ? o.consent_provider : null;
   return { consent, ...(consent === "allow" && provider ? { consent_provider: provider } : {}), embeddings: { enabled: e.enabled === true, model } };
 }
 /** Which documents a question may draw on: type, tags, specific documents, document date. */
@@ -263,6 +264,57 @@ async function pageImage(rec, n) {
   return { type: "image/png", body: png };
 }
 
+// ---------------------------------------------------------------- AI provider connections: an account's own, or the organization's (owner "org")
+const connectionView = async (owner) => ({
+  connection: await publicConnection(owner),
+  saved: await savedConnections(owner), // each provider set up before, so switching back needs no key typed again
+  providers: Object.entries(PROVIDERS).map(([id, x]) => ({
+    id, label: x.label, key: x.key, default_model: DEFAULT_MODELS[id],
+    ...(id === "lmstudio" ? { default_base_url: DEFAULT_LOCAL_URL ?? "http://localhost:1234/v1" } : {}),
+  })),
+});
+/** Check a provider, key and model against the provider itself, then save it as `owner`'s connection in use. */
+async function saveConnection(owner, body, afterSave) {
+  const provider = String(body.provider ?? ""), model = String(body.model ?? "").trim();
+  if (!PROVIDERS[provider]) throw new HttpError(400, `Choose a provider: ${Object.keys(PROVIDERS).join(", ")}`);
+  const baseUrl = provider === "lmstudio" ? normalizeBaseUrl(body.base_url) : null;
+  const clearKey = provider === "lmstudio" && body.clear_key === true; // drop a stored LM Studio token
+  const apiKey = typeof body.api_key === "string" && body.api_key.trim() ? body.api_key.trim() : null;
+  const key = apiKey ?? (clearKey ? null : await storedKey(owner, provider));
+  checkConnectionInput({ provider, model, api_key: key, base_url: baseUrl }, { keyRequired: PROVIDERS[provider].key === "required" });
+  const models = await listModels(provider, key, baseUrl); // proves the key / address works before it is stored
+  if (models.length && !models.some((x) => x.id === model)) {
+    throw new HttpError(400, provider === "lmstudio" ? `LM Studio at ${baseUrl} has no model "${model}"` : `This key can't use the model "${model}"`);
+  }
+  const connection = await setConnection(owner, { provider, model, api_key: apiKey ?? undefined, base_url: baseUrl, clear_key: clearKey });
+  await afterSave?.();
+  return { connection, saved: await savedConnections(owner) };
+}
+/** The rest of a connection's routes, after its prefix: "" (GET, DELETE), "/saved/<provider>" (DELETE), "/models" (POST). Null: no such route. */
+async function connectionRoute(owner, rest, m, req) {
+  let match;
+  if (rest === "" && m === "GET") return connectionView(owner);
+  if (rest === "" && m === "DELETE") { await stopConnection(owner); return { connection: null, saved: await savedConnections(owner) }; } // keeps the saved keys
+  if (m === "DELETE" && (match = rest.match(/^\/saved\/([a-z]+)$/))) {
+    if (!PROVIDERS[match[1]]) throw new HttpError(404, "No such provider");
+    await forgetProvider(owner, match[1]); // its key too
+    return { connection: await publicConnection(owner), saved: await savedConnections(owner) };
+  }
+  if (m === "POST" && rest === "/models") {
+    // The models a key (or an LM Studio server) offers: a key typed into the form, or the stored one for the same provider.
+    const body = await readJson(req);
+    const provider = String(body.provider ?? "");
+    if (!PROVIDERS[provider]) throw new HttpError(400, "Choose a provider");
+    const typed = typeof body.api_key === "string" && body.api_key.trim() ? body.api_key.trim() : null;
+    const key = typed ?? (body.clear_key === true ? null : await storedKey(owner, provider));
+    const baseUrl = provider === "lmstudio" ? normalizeBaseUrl(body.base_url) : null;
+    if (!key && PROVIDERS[provider].key === "required") throw new HttpError(400, "Enter your API key first");
+    const models = await listModels(provider, key, baseUrl);
+    return { models, default_model: defaultModel(provider, models) };
+  }
+  return null;
+}
+
 const ALLOWED_BEFORE_PASSWORD_CHANGE = new Set(["/api/me", "/api/auth/password", "/api/auth/logout"]);
 
 /**
@@ -338,6 +390,13 @@ async function route(req, res) {
     logout(req);
     return send(res, 200, { ok: true }, "application/json", { "Set-Cookie": clearCookie(req) });
   }
+  // creating an account oneself: whether it is allowed (for the sign-in page), and doing it
+  if (m === "GET" && p === "/api/auth/registration") return send(res, 200, await serverSettings());
+  if (m === "POST" && p === "/api/auth/register") {
+    const out = await register(req, await readJson(req, 4096));
+    if (out.pending) return send(res, 202, { pending: true, username: out.user.username });
+    return send(res, 201, meView({ ...out.user, admin: false, must_change_password: false }), "application/json", { "Set-Cookie": sessionCookie(req, out.token) });
+  }
 
   // ---------------------------------------------------------------- signed in from here on
   const user = await authenticate(req, m, p); // a session cookie, or an API token (which may only call what its scope covers)
@@ -360,7 +419,7 @@ async function route(req, res) {
   if (m === "GET" && p === "/api/filetypes") return send(res, 200, ALLOWED_EXTENSIONS);
   if (m === "GET" && p === "/api/health") {
     const h = await llmHealth(user);
-    return send(res, 200, user.admin ? h : { ok: h.ok, provider: h.provider, provider_label: h.provider_label, configured_model: h.configured_model, needs_connection: h.needs_connection }); // only admins learn where a local model lives
+    return send(res, 200, user.admin ? h : { ok: h.ok, provider: h.provider, provider_label: h.provider_label, configured_model: h.configured_model, needs_connection: h.needs_connection, shared: h.shared }); // only admins learn where a local model lives
   }
 
   // ---------------------------------------------------------------- API tokens (for scripts and scanners; never usable with a token)
@@ -381,58 +440,44 @@ async function route(req, res) {
   }
   if ((match = p.match(/^\/api\/webhooks\/([0-9a-f]{12})\/test$/)) && m === "POST") return send(res, 200, await testHook(user, match[1]));
 
-  // ---------------------------------------------------------------- this account's AI provider (LM Studio, OpenAI, Anthropic)
-  if (p === "/api/connection") {
-    if (m === "GET") {
-      return send(res, 200, {
-        connection: await publicConnection(user.id),
-        saved: await savedConnections(user.id), // each provider set up before, so switching back needs no key typed again
-        providers: Object.entries(PROVIDERS).map(([id, x]) => ({
-          id, label: x.label, key: x.key, default_model: DEFAULT_MODELS[id],
-          ...(id === "lmstudio" ? { default_base_url: DEFAULT_LOCAL_URL ?? "http://localhost:1234/v1" } : {}),
-        })),
-        // what reads documents for an account that hasn't chosen (null: nothing, a provider must be chosen)
-        server_default: DEFAULT_LOCAL_URL ? { provider: "lmstudio", label: "LM Studio", base_url: DEFAULT_LOCAL_URL, model: DEFAULT_LOCAL_MODEL } : null,
-      });
-    }
-    if (m === "PUT") {
-      const body = await readJson(req);
-      const provider = String(body.provider ?? ""), model = String(body.model ?? "").trim();
-      if (!PROVIDERS[provider]) throw new HttpError(400, `Choose a provider: ${Object.keys(PROVIDERS).join(", ")}`);
-      const baseUrl = provider === "lmstudio" ? normalizeBaseUrl(body.base_url) : null;
-      const clearKey = provider === "lmstudio" && body.clear_key === true; // drop a stored LM Studio token
-      const apiKey = typeof body.api_key === "string" && body.api_key.trim() ? body.api_key.trim() : null;
-      const key = apiKey ?? (clearKey ? null : await storedKey(user.id, provider));
-      checkConnectionInput({ provider, model, api_key: key, base_url: baseUrl }, { keyRequired: PROVIDERS[provider].key === "required" });
-      const models = await listModels(provider, key, baseUrl); // proves the key / address works before it is stored
-      if (models.length && !models.some((x) => x.id === model)) {
-        throw new HttpError(400, provider === "lmstudio" ? `LM Studio at ${baseUrl} has no model "${model}"` : `This key can't use the model "${model}"`);
-      }
-      const connection = await setConnection(user.id, { provider, model, api_key: apiKey ?? undefined, base_url: baseUrl, clear_key: clearKey });
-      await retryNow(user); // documents the old settings couldn't read
+  // ---------------------------------------------------------------- this account's AI provider (LM Studio, OpenAI, Anthropic, or the organization's)
+  if (p === "/api/connection" && m === "PUT") {
+    const body = await readJson(req);
+    if (body.provider === ORG) { // the organization's connection: nothing to type or check, an admin did that
+      const connection = await chooseOrgConnection(user.id);
+      await retryNow(user);
       return send(res, 200, { connection, saved: await savedConnections(user.id) });
     }
-    if (m === "DELETE") { await stopConnection(user.id); return send(res, 200, { connection: null, saved: await savedConnections(user.id) }); } // keeps the saved keys
+    return send(res, 200, await saveConnection(user.id, body, () => retryNow(user)));
   }
-  if (m === "DELETE" && (match = p.match(/^\/api\/connection\/saved\/([a-z]+)$/))) {
-    if (!PROVIDERS[match[1]]) throw new HttpError(404, "No such provider");
-    await forgetProvider(user.id, match[1]); // its key too
-    return send(res, 200, { connection: await publicConnection(user.id), saved: await savedConnections(user.id) });
+  if (p === "/api/connection" && m === "GET") {
+    return send(res, 200, {
+      ...(await connectionView(user.id)),
+      org: await offeredOrgConnection(), // what an admin shares with every account (provider and model only), or null
+      // what reads documents for an account that hasn't chosen (null: nothing, a provider must be chosen)
+      server_default: DEFAULT_LOCAL_URL ? { provider: "lmstudio", label: "LM Studio", base_url: DEFAULT_LOCAL_URL, model: DEFAULT_LOCAL_MODEL } : null,
+    });
   }
-  if (m === "POST" && p === "/api/connection/models") {
-    // The models a key (or an LM Studio server) offers: a key typed into the form, or the stored one for the same provider.
-    const body = await readJson(req);
-    const provider = String(body.provider ?? "");
-    if (!PROVIDERS[provider]) throw new HttpError(400, "Choose a provider");
-    const typed = typeof body.api_key === "string" && body.api_key.trim() ? body.api_key.trim() : null;
-    const key = typed ?? (body.clear_key === true ? null : await storedKey(user.id, provider));
-    const baseUrl = provider === "lmstudio" ? normalizeBaseUrl(body.base_url) : null;
-    if (!key && PROVIDERS[provider].key === "required") throw new HttpError(400, "Enter your API key first");
-    const models = await listModels(provider, key, baseUrl);
-    return send(res, 200, { models, default_model: defaultModel(provider, models) });
+  if (p.startsWith("/api/connection")) {
+    const out = await connectionRoute(user.id, p.slice("/api/connection".length), m, req);
+    if (out) return send(res, 200, out);
+  }
+  // the organization's connection (admins): set up like an account's own; accounts choose it under Settings › AI provider
+  if (p === "/api/org-connection" || p.startsWith("/api/org-connection/")) {
+    requireAdmin(user);
+    const users = async () => (await Promise.all((await listUsers()).map(async (u) => ((await usesOrgConnection(u.id)) ? u : null)))).filter(Boolean);
+    const retryUsers = async () => { for (const u of await users()) await retryNow(u); }; // documents the old settings couldn't read
+    const rest = p.slice("/api/org-connection".length);
+    const out = rest === "" && m === "PUT" ? await saveConnection(ORG, await readJson(req), retryUsers) : await connectionRoute(ORG, rest, m, req);
+    if (out) return send(res, 200, rest === "" ? { ...out, used_by: (await users()).length, readings_per_hour: RATE_PER_HOUR } : out);
   }
 
   // ---------------------------------------------------------------- accounts (admin)
+  if (p === "/api/registration") { // who may create an account: closed | open | approval
+    requireAdmin(user);
+    if (m === "GET") return send(res, 200, await serverSettings());
+    if (m === "PUT") return send(res, 200, await setRegistration((await readJson(req))?.registration));
+  }
   if (p === "/api/users") {
     requireAdmin(user);
     if (m === "GET") {
@@ -930,7 +975,7 @@ async function route(req, res) {
     if (m === "PUT" && p === "/api/library/settings") {
       const body = await readJson(req);
       // an "allow" is for the provider the account uses now (switching to another one asks again)
-      const consentFor = body.consent === "allow" ? (await answerTarget(user))?.provider ?? null : rag.consent_provider;
+      const consentFor = body.consent === "allow" ? consentKey(await answerTarget(user)) : rag.consent_provider;
       const next = sanitizeRag({ ...rag, ...body, consent_provider: consentFor, embeddings: { ...rag.embeddings, ...(body.embeddings ?? {}) } }, true);
       await setPref(user.id, "rag", next);
       Object.assign(rag, next);

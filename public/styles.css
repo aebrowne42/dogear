@@ -325,6 +325,15 @@ dialog.confirm p { color: var(--ink2); margin: .2rem 0 0; white-space: pre-line;
 .authcard button.primary { width: 100%; margin-top: 1.4rem; height: 2.6rem; font-size: .92rem; }
 .authcard .msg { min-height: 1.3rem; margin-top: .75rem; font-size: .85rem; }
 .authcard .fine { margin-top: 2rem; font-size: .76rem; color: var(--muted); display: flex; align-items: center; gap: .4rem; }
+.authcard .hint { margin-top: .35rem; font-size: .76rem; color: var(--muted); }
+.authcard .hint.note { margin-top: 1rem; display: flex; align-items: center; gap: .4rem; }
+.orgconn > fieldset { margin-top: 1rem; }
+.regchoice { display: grid; gap: .5rem; margin-top: .6rem; }
+.regchoice label { display: flex; gap: .6rem; align-items: flex-start; padding: .6rem .75rem; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; }
+.regchoice label:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.regchoice input { margin-top: .2rem; }
+.regchoice strong { display: block; font-size: .9rem; }
+.regchoice .meta { display: block; font-size: .82rem; }
 @media (max-width: 860px) {
   .authwrap { grid-template-columns: 1fr; }
   .authside { display: none; }

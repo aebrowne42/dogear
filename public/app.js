@@ -123,13 +123,43 @@ const fileIcon = (r, big = false) => { const k = fileKind(r); return h("span", {
 const dateShort = (iso) => { const d = new Date(/^\d{4}-\d\d-\d\d$/.test(iso) ? `${iso}T00:00` : iso); return isNaN(d) ? "" : d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: d.getFullYear() === new Date().getFullYear() ? undefined : "numeric" }); };
 
 // ======================================================================= SIGN IN
-function showLogin(msg) {
+function showLogin(msg, kind = "error") {
   $("app").hidden = true; $("auth").hidden = false;
-  $("loginForm").hidden = false; $("pwForm").hidden = true;
+  $("loginForm").hidden = false; $("pwForm").hidden = true; $("signupForm").hidden = true;
   $("loginMsg").textContent = msg || "";
+  $("loginMsg").className = `msg ${kind}`;
   $("lPass").value = "";
   setTimeout(() => ($("lUser").value ? $("lPass") : $("lUser")).focus());
+  // may people create their own account here? (an admin's choice, Users tab)
+  api("api/auth/registration").then(({ registration }) => {
+    registrationMode = registration;
+    $("toSignup").hidden = registration === "closed";
+    $("noAccount").hidden = registration !== "closed";
+  }).catch(() => {});
 }
+let registrationMode = "closed";
+function showSignup() {
+  $("loginForm").hidden = true; $("signupForm").hidden = false;
+  $("suApproval").hidden = registrationMode !== "approval";
+  $("suUser").value = $("lUser").value; $("suPass").value = $("suPass2").value = "";
+  $("suMsg").textContent = "";
+  setTimeout(() => $("suUser").focus());
+}
+$("showSignup").onclick = showSignup;
+$("showLoginBtn").onclick = () => showLogin("");
+$("signupForm").onsubmit = async (e) => {
+  e.preventDefault();
+  if ($("suPass").value !== $("suPass2").value) { $("suMsg").textContent = "The two passwords are not the same"; return; }
+  const btn = e.submitter; if (btn) btn.disabled = true;
+  $("suMsg").textContent = "";
+  try {
+    const out = await post("api/auth/register", { username: $("suUser").value, password: $("suPass").value });
+    $("suPass").value = $("suPass2").value = "";
+    if (out.pending) { $("lUser").value = out.username; showLogin("Account created. You can sign in once an admin approves it.", "ok"); }
+    else { me = out; enterApp("Welcome. Choose an AI provider in Settings to have your documents read."); }
+  } catch (err) { $("suMsg").textContent = err.message; }
+  if (btn) btn.disabled = false;
+};
 /** Change password. `forced`: an admin set it (or it is the first sign-in), so there is no way around it but signing out. */
 function showPassword(forced, current = "") {
   $("app").hidden = true; $("auth").hidden = false;
@@ -143,7 +173,7 @@ function showPassword(forced, current = "") {
 $("loginForm").onsubmit = async (e) => {
   e.preventDefault();
   const btn = e.submitter; if (btn) btn.disabled = true;
-  $("loginMsg").textContent = "";
+  $("loginMsg").textContent = ""; $("loginMsg").className = "msg error";
   try {
     const password = $("lPass").value;
     me = await post("api/auth/login", { username: $("lUser").value, password });
@@ -176,8 +206,15 @@ function openMenu(anchor, items, { head = null, place = "above" } = {}) {
   const r = anchor.getBoundingClientRect(), m = menu.getBoundingClientRect();
   menu.style.left = `${Math.max(8, Math.min(innerWidth - m.width - 8, r.left))}px`;
   menu.style.top = `${place === "above" ? Math.max(8, r.top - m.height - 6) : r.bottom + 6}px`;
-  const close = (e) => { if (e && menu.contains(e.target) && !e.target.closest("[data-close]")) return; menu.remove(); document.removeEventListener("pointerdown", close, true); document.removeEventListener("keydown", esc, true); };
-  const esc = (e) => { if (e.key === "Escape") { e.stopPropagation(); close(); anchor.focus(); } };
+  // A press inside the menu is left alone: an item's own click closes it. (Removing the menu on pointerdown took the item
+  // away before its click, so the click never ran.)
+  const off = () => { document.removeEventListener("pointerdown", close, true); document.removeEventListener("keydown", esc, true); };
+  const close = (e) => {
+    if (!menu.isConnected) return off(); // closed already, by one of its items or by another menu
+    if (e && menu.contains(e.target)) return;
+    menu.remove(); off();
+  };
+  const esc = (e) => { if (!menu.isConnected) return off(); if (e.key === "Escape") { e.stopPropagation(); close(); anchor.focus(); } };
   setTimeout(() => { document.addEventListener("pointerdown", close, true); document.addEventListener("keydown", esc, true); });
   menu.querySelector("button")?.focus();
   return menu;
@@ -185,7 +222,7 @@ function openMenu(anchor, items, { head = null, place = "above" } = {}) {
 function openUserMenu() {
   const cur = pref.get("theme", "system");
   const themeBtn = (t, ico, label) => h("button", { type: "button", "aria-pressed": String(cur === t), title: label, "aria-label": `${label} theme`, onclick: () => { setTheme(t); openUserMenu(); } }, icon(ico, "sm"));
-  const item = (ico, label, run) => h("button", { type: "button", role: "menuitem", "data-close": "", onclick: () => { document.querySelector(".menu")?.remove(); run(); } }, icon(ico, "sm"), label);
+  const item = (ico, label, run) => h("button", { type: "button", role: "menuitem", onclick: () => { document.querySelector(".menu")?.remove(); run(); } }, icon(ico, "sm"), label);
   openMenu($("userBtn"), [
     h("div", { class: "theme-seg", role: "group", "aria-label": "Theme" }, themeBtn("light", "sun", "Light"), themeBtn("system", "monitor", "System"), themeBtn("dark", "moon", "Dark")),
     h("div", { class: "msep" }),
@@ -250,6 +287,7 @@ function enterApp(flash) {
   $("meRoleText").textContent = me.admin ? "Administrator" : "Member";
   $("meRole").textContent = me.admin ? "admin" : "";
   $("usersTab").hidden = !me.admin;
+  if (me.admin) api("api/users").then(setUsersCount).catch(() => {});
   $("kbdHint").textContent = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘ K" : "Ctrl K";
   if (flash) toast(flash, "good");
   if (!booted) { booted = true; boot(); }
@@ -296,7 +334,7 @@ function showTab(name) {
   if (name === "ask") loadAsk();
   if (name === "documents" || name === "review") loadHistory();
   if (name === "schemas") renderSchemaList();
-  if (name === "users") loadUsers();
+  if (name === "users") { loadUsers(); loadOrgConnection(); }
 }
 document.querySelectorAll("#nav button").forEach((b) => b.onclick = () => { if (shown) closeViewer(); showTab(b.dataset.tab); });
 
@@ -383,7 +421,7 @@ async function health() {
     } else {
       const who = hh.provider_label ? `${hh.provider_label} · ${hh.configured_model}` : hh.configured_model;
       el.replaceChildren(h("span", { class: "hdot" }), h("span", { class: "htext" }, hh.ok ? who : `${who} (unavailable)`));
-      el.title = `${hh.ok ? "AI model answering" : "AI model not answering"}${hh.url ? `: ${hh.server_default ? "server default, " : ""}${hh.url}` : ""}${hh.ok ? "" : ". Is LM Studio's server running?"}`;
+      el.title = `${hh.ok ? "AI model answering" : "AI model not answering"}${hh.shared ? ", shared by your organization" : ""}${hh.url ? `: ${hh.server_default ? "server default, " : ""}${hh.url}` : ""}${hh.ok ? "" : ". Is LM Studio's server running?"}`;
     }
     if (currentTab === "dashboard") renderOnboard();
   } catch { /* server down */ }
@@ -2961,9 +2999,54 @@ $("newUserForm").onsubmit = async (e) => {
   } catch (err) { userMsg(err.message, "error"); }
 };
 
+/** Users tab: the AI connection an admin shares with every account (each account chooses it in its own settings). */
+async function loadOrgConnection() {
+  try { $("orgConn").replaceChildren(connectionBox(await api("api/org-connection"), { shared: true })); }
+  catch (e) { $("orgConn").replaceChildren(h("div", { class: "error" }, e.message)); }
+}
+/** The badge on Users: accounts waiting for an admin's approval. */
+function setUsersCount(users) {
+  const n = users.filter((u) => u.pending).length;
+  $("usersCount").hidden = !n;
+  $("usersCount").textContent = n;
+}
+const REGISTRATION_SAID = { closed: "Only admins can create accounts now.", approval: "Anyone can ask for an account now; you approve each one below.", open: "Anyone who can open this page can create an account now." };
+// Picking an option only marks it; "Save changes" applies it (opening sign-up is too much for one stray click).
+let savedRegistration = null;
+const regRadios = () => [...document.querySelectorAll('input[name="registration"]')];
+const regChosen = () => regRadios().find((r) => r.checked)?.value ?? null;
+const regMsg = (text, cls) => $("regMsg").replaceChildren(text ? h("span", { class: cls }, text) : "");
+function showRegistration(mode) {
+  savedRegistration = mode;
+  for (const r of regRadios()) r.checked = r.value === mode;
+  $("regSave").disabled = true;
+}
+async function loadRegistration() {
+  if (savedRegistration && regChosen() !== savedRegistration) return; // keep a choice not saved yet
+  try { showRegistration((await api("api/registration")).registration); regMsg(""); }
+  catch (e) { regMsg(e.message, "error"); }
+}
+for (const r of regRadios()) r.onchange = () => {
+  const changed = regChosen() !== savedRegistration;
+  $("regSave").disabled = !changed;
+  regMsg(changed ? "Not saved yet." : "", "meta");
+};
+$("regSave").onclick = async () => {
+  const mode = regChosen();
+  if (!mode || mode === savedRegistration) return;
+  $("regSave").disabled = true;
+  try {
+    showRegistration((await post("api/registration", { registration: mode }, "PUT")).registration);
+    regMsg(REGISTRATION_SAID[savedRegistration], "ok");
+  } catch (e) { $("regSave").disabled = false; regMsg(e.message, "error"); }
+};
+
 async function loadUsers() {
   let users;
+  loadRegistration();
   try { users = await api("api/users"); } catch (e) { $("userList").replaceChildren(h("div", { class: "error" }, e.message)); return; }
+  setUsersCount(users);
+  users.sort((a, b) => b.pending - a.pending); // waiting for approval first
   const act = async (u, body, confirmText) => {
     if (confirmText && !await ask(confirmText)) return;
     try {
@@ -2984,13 +3067,15 @@ async function loadUsers() {
     h("thead", {}, h("tr", {}, h("th", {}, "User"), h("th", {}, "Role"), h("th", {}, "Status"), h("th", { class: "num" }, "Documents"), h("th", {}, "Last sign-in"), h("th", {}, ""))),
     h("tbody", {}, users.map((u) => {
       const self = u.id === me.id;
-      const status = u.disabled ? statusChip("crit", "⊘", "disabled") : u.must_change_password ? statusChip("warn", "◷", "must set password") : statusChip("good", "✓", "active");
-      const actions = self ? h("span", { class: "meta" }, "you") : h("div", { class: "row" },
+      const status = u.pending ? statusChip("warn", "◷", "waiting for approval") : u.disabled ? statusChip("crit", "⊘", "disabled") : u.must_change_password ? statusChip("warn", "◷", "must set password") : statusChip("good", "✓", "active");
+      const actions = self ? h("span", { class: "meta" }, "you") : u.pending ? h("div", { class: "row" },
+        h("button", { class: "btn sm primary", type: "button", onclick: () => act(u, { disabled: false }) }, "Approve"),
+        h("button", { class: "btn sm", type: "button", onclick: () => remove(u) }, "Delete")) : h("div", { class: "row" },
         h("button", { class: "btn sm", type: "button", onclick: () => act(u, { role: u.role === "admin" ? "user" : "admin" }) }, u.role === "admin" ? "Make user" : "Make admin"),
         h("button", { class: "btn sm", type: "button", onclick: () => act(u, { reset_password: true }, `Reset ${u.username}'s password? They are signed out and get a one-time password.`) }, "Reset password"),
         h("button", { class: "btn sm", type: "button", onclick: () => act(u, { disabled: !u.disabled }, u.disabled ? null : `Disable ${u.username}? They are signed out and can't sign in until enabled.`) }, u.disabled ? "Enable" : "Disable"),
         h("button", { class: "btn sm", type: "button", onclick: () => remove(u) }, "Delete"));
-      return h("tr", {}, h("td", {}, h("strong", {}, u.username)), h("td", {}, u.role), h("td", {}, status), h("td", { class: "num" }, String(u.documents)), h("td", {}, when(u.last_login)), h("td", {}, actions));
+      return h("tr", {}, h("td", {}, h("strong", {}, u.username), u.signed_up ? h("div", { class: "meta" }, "signed up") : null), h("td", {}, u.role), h("td", {}, status), h("td", { class: "num" }, String(u.documents)), h("td", {}, when(u.last_login)), h("td", {}, actions));
     }))));
 }
 
@@ -4974,23 +5059,33 @@ async function openDigest(days = pref.get("digestDays", 7)) {
 }
 
 // ======================================================================= SETTINGS: AI provider (LM Studio, OpenAI, Anthropic)
-// Each account chooses what reads its documents: LM Studio on the network (an address and a model, optional token), or OpenAI /
-// Anthropic with its own API key. Without a choice the server's default is used (LM Studio, when the server has one).
-function connectionBox(cx) {
+// Each account chooses what reads its documents: LM Studio on the network (an address and a model, optional token), OpenAI /
+// Anthropic with its own API key, or the connection its organization shares (set up by an admin: provider and model shown,
+// never the key or the address). Without a choice the server's default is used (LM Studio, when the server has one).
+// `shared`: the same form for an admin setting up that shared connection (Users tab), at api/org-connection.
+function connectionBox(cx, { shared = false } = {}) {
+  const base = shared ? "api/org-connection" : "api/connection";
+  const ORG = "org";
   const cur = () => cx.connection; // changes when the setting is saved or removed
-  const saved = (id = provider.value) => cx.saved?.[id] ?? null; // what this account set up for a provider, in use or not (key hint, never the key)
-  const def = cx.server_default; // {label, base_url, model} or null
+  const saved = (id = provider.value) => cx.saved?.[id] ?? null; // what was set up for a provider, in use or not (key hint, never the key)
+  const def = shared ? null : cx.server_default; // {label, base_url, model} or null
+  const org = shared ? null : cx.org; // what the organization shares: {provider_label, model}, or null
   const info = (id) => cx.providers.find((x) => x.id === id) ?? {};
   const status = h("div", { class: "status", role: "status" });
   const say = (text, cls = "meta") => { status.className = `status ${cls}`; status.textContent = text; };
-  const provider = h("select", { "aria-label": "Provider" }, cx.providers.map((p) => new Option(p.label, p.id)));
-  provider.value = cur()?.provider ?? "lmstudio";
+  const orgText = (o) => `${o.provider_label}, ${o.model}`;
+  const provider = h("select", { "aria-label": "Provider" },
+    org || cur()?.provider === ORG ? new Option(org ? `Shared by your organization (${org.provider_label})` : "Shared by your organization (removed)", ORG) : null,
+    cx.providers.map((p) => new Option(p.label, p.id)));
+  provider.value = cur()?.provider ?? (org ? ORG : "lmstudio");
   const isLm = () => provider.value === "lmstudio";
+  const isOrg = () => provider.value === ORG;
   const baseUrl = h("input", { type: "text", inputmode: "url", autocomplete: "off", spellcheck: "false", placeholder: "http://localhost:1234", "aria-describedby": "lmUrlNote" });
   const urlRow = h("div", {}, h("label", {}, "LM Studio server address", baseUrl),
     h("div", { class: "meta", id: "lmUrlNote" }, "The address at which this server can reach your LM Studio server."));
   const key = h("input", { type: "password", autocomplete: "off", spellcheck: "false" });
   const keyLabel = h("span", {});
+  const keyRow = h("label", {}, keyLabel, key);
   const clearKey = h("input", { type: "checkbox" });
   const clearRow = h("label", { class: "check" }, clearKey, h("span", {}, "Remove the saved token"));
   const model = h("select", { "aria-label": "Model" });
@@ -5002,12 +5097,14 @@ function connectionBox(cx) {
   const refreshUi = () => {
     const s = saved();
     urlRow.hidden = !isLm();
+    keyRow.hidden = keyNote.hidden = loadBtn.hidden = isOrg();
+    model.disabled = isOrg(); // the organization's model is the admin's choice
     if (isLm() && (!baseUrl.value || !baseUrl.dataset.touched)) baseUrl.value = s?.base_url ?? info("lmstudio").default_base_url ?? "";
     keyLabel.textContent = isLm() ? "API token (optional)" : "API key";
     key.setAttribute("aria-label", keyLabel.textContent);
     key.placeholder = s?.key_hint ? `saved, ending in …${s.key_hint} (leave empty to keep it)` : isLm() ? "only if you turned on authentication in LM Studio" : provider.value === "openai" ? "sk-…" : "sk-ant-…";
     clearRow.hidden = !(isLm() && s?.key_hint); clearKey.checked = false;
-    forget.hidden = !(!isLm() && s?.key_hint);
+    forget.hidden = isOrg() || !(!isLm() && s?.key_hint);
     forget.textContent = `Forget the saved ${info(provider.value).label ?? ""} key`;
     keyNote.textContent = isLm() ? "" : provider.value === "openai" ? "Create a key at platform.openai.com › API keys." : "Create a key at platform.claude.com › API keys.";
   };
@@ -5016,7 +5113,7 @@ function connectionBox(cx) {
   const loadModels = async () => {
     say(isLm() ? "Contacting LM Studio and loading its models…" : "Checking the key and loading models…");
     try {
-      const r = await post("api/connection/models", form());
+      const r = await post(`${base}/models`, form());
       if (!r.models.length) { say(isLm() ? "LM Studio answered, but has no models to offer. Download or load one in LM Studio." : "This key has no models it can use.", "error"); return false; }
       const keep = saved()?.model ?? null;
       setModels(r.models, model.value || keep || r.default_model || r.models[0].id);
@@ -5025,52 +5122,84 @@ function connectionBox(cx) {
       return true;
     } catch (e) { say(e.message, "error"); return false; }
   };
+  const orgNote = () => (org
+    ? `Your documents are read by ${orgText(org)}, set up by an admin of this library. It's their key and their cost; you don't see the key${org.provider === "lmstudio" ? " or the server's address" : ""}.`
+    : "An admin took the shared connection away. Choose another provider.");
   provider.onchange = () => {
     model.replaceChildren(); delete baseUrl.dataset.touched; baseUrl.value = ""; refreshUi();
-    if (saved()?.key_hint || isLm()) loadModels(); else say("Enter your API key, then load the models.");
+    if (isOrg()) { if (org) setModels([{ id: org.model, name: org.model }], org.model); say(orgNote(), org ? "meta" : "error"); }
+    else if (saved()?.key_hint || isLm()) loadModels(); else say("Enter your API key, then load the models.");
   };
   const loadBtn = h("button", { class: "btn", type: "button", onclick: loadModels }, "Load models");
-  const save = h("button", { class: "btn primary", type: "button" }, "Save AI provider");
+  const save = h("button", { class: "btn primary", type: "button" }, shared ? "Save shared connection" : "Save AI provider");
   save.onclick = async () => {
+    if (isOrg()) {
+      if (!org) { say(orgNote(), "error"); return; }
+      say("Saving…");
+      try {
+        const r = await post(base, { provider: ORG }, "PUT");
+        cx.connection = r.connection; cx.saved = r.saved; remove.hidden = false; refreshUi();
+        say(`Saved. New documents are read by the shared connection: ${orgText(org)}.`); health();
+      } catch (e) { say(e.message, "error"); }
+      return;
+    }
     if (!model.value && !(await loadModels())) return;
     say("Saving…");
     try {
-      const r = await post("api/connection", { ...form(), model: model.value }, "PUT");
+      const r = await post(base, { ...form(), model: model.value }, "PUT");
       cx.connection = r.connection; cx.saved = r.saved; key.value = ""; delete baseUrl.dataset.touched; remove.hidden = false; refreshUi();
-      say(`Saved. New documents are read by ${r.connection.provider_label}, ${r.connection.model}${r.connection.base_url ? ` at ${r.connection.base_url}` : ""}.`);
+      const what = `${r.connection.provider_label}, ${r.connection.model}${r.connection.base_url ? ` at ${r.connection.base_url}` : ""}`;
+      say(shared ? `Saved. Accounts that choose the shared connection now use ${what}.` : `Saved. New documents are read by ${what}.`);
+      if (shared && r.used_by != null) cx.used_by = r.used_by;
       health();
     } catch (e) { say(e.message, "error"); }
   };
-  const remove = h("button", { class: "link", type: "button", hidden: !cur() }, def ? "Use the server default instead" : "Remove this setting");
+  const remove = h("button", { class: "link", type: "button", hidden: !cur() }, shared ? "Stop sharing" : def ? "Use the server default instead" : "Remove this setting");
   remove.onclick = async () => {
-    if (!await ask(def ? `Stop using this setting? Documents will be read by the server's default (${def.label}, ${def.model}). Your saved keys are kept.` : "Remove this setting? Documents can't be read until you choose a provider again. Your saved keys are kept.")) return;
-    try { const r = await post("api/connection", null, "DELETE"); cx.connection = null; cx.saved = r.saved; remove.hidden = true; refreshUi(); say(notChosen()); health(); } catch (e) { say(e.message, "error"); }
+    const n = cx.used_by ?? 0;
+    const question = shared
+      ? `Stop sharing this connection? ${n ? `${plural(n, "account")} ${n === 1 ? "uses" : "use"} it; their documents can't be read until they choose another provider${def ? " or the server's default reads them" : ""}.` : "No account uses it now."} The saved key is kept.`
+      : def ? `Stop using this setting? Documents will be read by the server's default (${def.label}, ${def.model}). Your saved keys are kept.` : "Remove this setting? Documents can't be read until you choose a provider again. Your saved keys are kept.";
+    if (!await ask(question)) return;
+    try { const r = await post(base, null, "DELETE"); cx.connection = null; cx.saved = r.saved; remove.hidden = true; refreshUi(); say(notChosen(), shared ? "meta" : def ? "meta" : "error"); health(); } catch (e) { say(e.message, "error"); }
   };
   // a saved key stays (encrypted on the server) when another provider is chosen, until it is forgotten here
   const forget = h("button", { class: "link", type: "button", hidden: true });
   forget.onclick = async () => {
     const label = info(provider.value).label, inUse = cur()?.provider === provider.value;
-    if (!await ask(`Forget your saved ${label} key? It is deleted from this server.${inUse ? ` ${label} is what reads your documents now, so ${def ? "the server's default will read them instead" : "documents can't be read until you choose a provider again"}.` : ""}`)) return;
+    const then = shared ? "accounts that use the shared connection can't have documents read until it is set up again" : def ? "the server's default will read them instead" : "documents can't be read until you choose a provider again";
+    if (!await ask(`Forget the saved ${label} key? It is deleted from this server.${inUse ? ` ${label} is in use now, so ${then}.` : ""}`)) return;
     try {
-      const r = await post(`api/connection/saved/${provider.value}`, null, "DELETE");
+      const r = await post(`${base}/saved/${provider.value}`, null, "DELETE");
       cx.connection = r.connection; cx.saved = r.saved; remove.hidden = !cur(); key.value = ""; model.replaceChildren(); refreshUi();
-      say(cur() ? `${label} key forgotten.` : `${label} key forgotten. ${notChosen()}`, cur() || def ? "meta" : "error"); health();
+      say(cur() ? `${label} key forgotten.` : `${label} key forgotten. ${notChosen()}`, cur() || def || shared ? "meta" : "error"); health();
     } catch (e) { say(e.message, "error"); }
   };
-  const notChosen = () => (def ? `Not chosen: documents are read by the server's default, ${def.label} at ${def.base_url} (${def.model}).` : "Not chosen yet: documents can't be read until you choose a provider.");
+  const notChosen = () => (shared ? "Not shared: each account uses its own AI provider."
+    : def ? `Not chosen: documents are read by the server's default, ${def.label} at ${def.base_url} (${def.model}).`
+    : org ? "Not chosen yet: choose the shared connection or your own provider. Until then documents can't be read."
+    : "Not chosen yet: documents can't be read until you choose a provider.");
   refreshUi();
   const c = cur();
-  if (c) { setModels([{ id: c.model, name: c.model }], c.model); say(`Using ${c.provider_label}, ${c.model}${c.base_url ? ` at ${c.base_url}` : ""}${c.key_hint ? `. Key ending in …${c.key_hint}` : ""}.`); }
+  if (c?.provider === ORG) { if (org) setModels([{ id: org.model, name: org.model }], org.model); say(org ? `Using the shared connection: ${orgText(org)}.` : orgNote(), org ? "meta" : "error"); }
+  else if (c) {
+    setModels([{ id: c.model, name: c.model }], c.model);
+    const n = cx.used_by ?? 0;
+    say(`${shared ? "Sharing" : "Using"} ${c.provider_label}, ${c.model}${c.base_url ? ` at ${c.base_url}` : ""}${c.key_hint ? `. Key ending in …${c.key_hint}` : ""}.${shared ? ` ${n ? `${plural(n, "account")} ${n === 1 ? "uses" : "use"} it.` : "No account uses it yet."}` : ""}`);
+  } else if (isOrg()) { setModels([{ id: org.model, name: org.model }], org.model); say(`${notChosen()} ${orgNote()}`, def ? "meta" : "error"); }
   else {
     if (info(provider.value).default_model) setModels([{ id: info(provider.value).default_model, name: info(provider.value).default_model }], info(provider.value).default_model);
     else if (isLm() && def) setModels([{ id: def.model, name: def.model }], def.model);
-    say(notChosen(), def ? "meta" : "error");
+    say(notChosen(), def || shared ? "meta" : "error");
   }
-  return h("fieldset", {}, h("legend", {}, "AI provider"),
-    h("div", { class: "meta" }, "What reads your documents. With LM Studio they stay on your own network. With OpenAI or Anthropic, what you upload is sent to that company to be read, with your own API key and at your own cost."),
+  const about = shared
+    ? `One connection every account can choose under Settings › AI provider. Only accounts that choose it use it. Their documents are read with this key, at your cost; they see the provider and the model, never the key${cx.readings_per_hour ? ` or an LM Studio address. Regular accounts are limited to ${cx.readings_per_hour} readings an hour` : ""}.`
+    : "What reads your documents. With LM Studio they stay on your own network. With OpenAI or Anthropic, what you upload is sent to that company to be read, with your own API key and at your own cost.";
+  return h("fieldset", {}, h("legend", {}, shared ? "Shared AI connection" : "AI provider"),
+    h("div", { class: "meta" }, about),
     h("div", { class: "two", style: "margin-top:.5rem" }, h("label", {}, "Provider", provider), h("label", {}, "Model", model)),
     urlRow,
-    h("label", {}, keyLabel, key), clearRow, keyNote,
+    keyRow, clearRow, keyNote,
     h("div", { class: "row", style: "gap:.5rem;margin-top:.5rem;flex-wrap:wrap" }, save, loadBtn, remove, forget),
     status);
 }

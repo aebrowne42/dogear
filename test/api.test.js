@@ -1,14 +1,14 @@
 // End-to-end: real server process + mock model + temp data dir, driven over HTTP the way the UI does it.
 import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
-import { mkdtempSync, readFileSync, existsSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import http from "node:http";
 import { startMockLlm, CANNED } from "./helpers/mock-llm.js";
 import { makeImagePdf } from "./helpers/pdf.js";
 import { textImage, sidewaysJpegWithExif } from "./helpers/images.js";
+import { startServer, stopServer, removeDir } from "./helpers/server.js";
 
 const sample = (n) => readFileSync(new URL(`../samples/${n}`, import.meta.url));
 let mock, server, base, dataDir, port, cookie = "";
@@ -19,22 +19,14 @@ before(async () => {
   dataDir = mkdtempSync(join(tmpdir(), "dogear-test-"));
   port = 38000 + Math.floor(Math.random() * 1000);
   base = `http://localhost:${port}`;
-  server = spawn(process.execPath, ["server.js"], {
-    cwd: new URL("..", import.meta.url).pathname,
-    env: { ...process.env, PORT: String(port), DATA_DIR: dataDir, LLM_URL: mock.url, OCR_DATA_DIR: join(tmpdir(), "dogear-ocr-cache"), // OCR language data is cached across runs
-      ADMIN_USERNAME: ADMIN.username, ADMIN_PASSWORD: ADMIN.password },
-    stdio: ["ignore", "pipe", "inherit"],
-  });
-  await new Promise((resolve, reject) => {
-    server.stdout.on("data", (d) => String(d).includes("http://") && resolve());
-    server.on("exit", (c) => reject(new Error(`server exited early (${c})`)));
-  });
+  server = await startServer({ PORT: String(port), DATA_DIR: dataDir, LLM_URL: mock.url, OCR_DATA_DIR: join(tmpdir(), "dogear-ocr-cache"), // OCR language data is cached across runs
+    ADMIN_USERNAME: ADMIN.username, ADMIN_PASSWORD: ADMIN.password });
   cookie = await signIn(ADMIN.username, ADMIN.password);
 });
 after(async () => {
-  server?.kill();
+  await stopServer(server);
   await mock?.close();
-  if (dataDir) rmSync(dataDir, { recursive: true, force: true }); // our own temp dir
+  removeDir(dataDir); // our own temp dir
 });
 
 // Every request carries the admin's session cookie unless `as` names another one ("" = signed out).

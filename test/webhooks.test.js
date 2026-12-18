@@ -2,13 +2,13 @@
 // what it is sent. The receiver is on 127.0.0.1, which only an admin may target (the private-network rule).
 import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import http from "node:http";
 import { createHmac } from "node:crypto";
 import { startMockLlm } from "./helpers/mock-llm.js";
+import { startServer, stopServer, removeDir } from "./helpers/server.js";
 
 const sample = (n) => readFileSync(new URL(`../samples/${n}`, import.meta.url));
 let mock, server, base, dataDir, receiver, recvUrl, cookie = "";
@@ -29,23 +29,15 @@ before(async () => {
   dataDir = mkdtempSync(join(tmpdir(), "dogear-hooks-"));
   const port = 39000 + Math.floor(Math.random() * 900);
   base = `http://localhost:${port}`;
-  server = spawn(process.execPath, ["server.js"], {
-    cwd: new URL("..", import.meta.url).pathname,
-    env: { ...process.env, PORT: String(port), DATA_DIR: dataDir, LLM_URL: mock.url, OCR: "off", INBOX: "off", WEBHOOK_RETRY_MS: "50,50", NOTIFY_ALLOW_PRIVATE: "",
-      ADMIN_USERNAME: ADMIN.username, ADMIN_PASSWORD: ADMIN.password },
-    stdio: ["ignore", "pipe", "inherit"],
-  });
-  await new Promise((resolve, reject) => {
-    server.stdout.on("data", (d) => String(d).includes("http://") && resolve());
-    server.on("exit", (c) => reject(new Error(`server exited early (${c})`)));
-  });
+  server = await startServer({ PORT: String(port), DATA_DIR: dataDir, LLM_URL: mock.url, OCR: "off", INBOX: "off", WEBHOOK_RETRY_MS: "50,50", NOTIFY_ALLOW_PRIVATE: "",
+    ADMIN_USERNAME: ADMIN.username, ADMIN_PASSWORD: ADMIN.password });
   cookie = await signIn(ADMIN.username, ADMIN.password);
 });
 after(async () => {
-  server?.kill();
+  await stopServer(server);
   await mock?.close();
   receiver?.close();
-  if (dataDir) rmSync(dataDir, { recursive: true, force: true });
+  removeDir(dataDir);
 });
 
 const j = async (path, opts = {}, as = cookie) => {

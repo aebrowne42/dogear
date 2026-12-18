@@ -1,10 +1,10 @@
 // BASE_PATH: the same app answers under a prefix (public address) and at the root (local use).
 import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { startServer, stopServer, removeDir } from "./helpers/server.js";
 
 const ADMIN = { username: "admin", password: "correct horse battery staple" };
 let server, base, dataDir;
@@ -13,19 +13,11 @@ before(async () => {
   dataDir = mkdtempSync(join(tmpdir(), "dogear-test-"));
   const port = 39000 + Math.floor(Math.random() * 1000);
   base = `http://localhost:${port}`;
-  server = spawn(process.execPath, ["server.js"], {
-    cwd: new URL("..", import.meta.url).pathname,
-    env: { ...process.env, PORT: String(port), DATA_DIR: dataDir, BASE_PATH: "/library", ADMIN_USERNAME: ADMIN.username, ADMIN_PASSWORD: ADMIN.password },
-    stdio: ["ignore", "pipe", "inherit"],
-  });
-  await new Promise((resolve, reject) => {
-    server.stdout.on("data", (d) => String(d).includes("http://") && resolve());
-    server.on("exit", (c) => reject(new Error(`server exited early (${c})`)));
-  });
+  server = await startServer({ PORT: String(port), DATA_DIR: dataDir, BASE_PATH: "/library", ADMIN_USERNAME: ADMIN.username, ADMIN_PASSWORD: ADMIN.password });
 });
-after(() => {
-  server?.kill();
-  if (dataDir) rmSync(dataDir, { recursive: true, force: true });
+after(async () => {
+  await stopServer(server);
+  removeDir(dataDir);
 });
 
 const signIn = (prefix) => fetch(`${base}${prefix}/api/auth/login`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(ADMIN) });

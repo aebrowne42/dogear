@@ -91,7 +91,24 @@
     <input id="lPass" name="password" type="password" autocomplete="current-password" required>
     <button class="btn primary" type="submit">Sign in</button>
     <div class="msg error" id="loginMsg" role="alert"></div>
-    <div class="fine"><svg class="ico sm"><use href="#i-shield"/></svg> No account? Ask the person who runs this library to create one.</div>
+    <div class="fine" id="noAccount"><svg class="ico sm"><use href="#i-shield"/></svg> No account? Ask the person who runs this library to create one.</div>
+    <div class="fine" id="toSignup" hidden>No account? <button class="link" type="button" id="showSignup">Create one</button></div>
+  </form>
+  <form id="signupForm" class="authcard" autocomplete="on" hidden>
+    <div class="brand"><span class="logo"><svg class="ico"><use href="#i-logo"/></svg></span><span>Dogear</span></div>
+    <h1>Create an account</h1>
+    <div class="meta">Your own private library. Nobody else, admins included, sees your documents.</div>
+    <label for="suUser">Username</label>
+    <input id="suUser" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="32" required>
+    <div class="hint">3 to 32 characters: letters, digits, dot, dash or underscore.</div>
+    <label for="suPass">Password (at least 12 characters)</label>
+    <input id="suPass" type="password" autocomplete="new-password" minlength="12" required>
+    <label for="suPass2">Password again</label>
+    <input id="suPass2" type="password" autocomplete="new-password" minlength="12" required>
+    <div class="hint note" id="suApproval" hidden><svg class="ico sm"><use href="#i-shield"/></svg> An admin approves new accounts before they can sign in.</div>
+    <button class="btn primary" type="submit">Create account</button>
+    <div class="msg error" id="suMsg" role="alert"></div>
+    <div class="fine">Have an account? <button class="link" type="button" id="showLoginBtn">Sign in</button></div>
   </form>
   <form id="pwForm" class="authcard" hidden>
     <div class="brand"><span class="logo"><svg class="ico"><use href="#i-logo"/></svg></span><span>Dogear</span></div>
@@ -125,7 +142,7 @@
     <button data-tab="trends"><svg class="ico"><use href="#i-trends"/></svg><span class="label">Trends</span></button>
     <div class="navgrp">Manage</div>
     <button data-tab="schemas"><svg class="ico"><use href="#i-types"/></svg><span class="label">Document types</span></button>
-    <button data-tab="users" id="usersTab" hidden><svg class="ico"><use href="#i-users"/></svg><span class="label">Users</span></button>
+    <button data-tab="users" id="usersTab" hidden><svg class="ico"><use href="#i-users"/></svg><span class="label">Users</span><span class="count" id="usersCount" title="Accounts waiting for approval" hidden></span></button>
     <button data-tab="help"><svg class="ico"><use href="#i-help"/></svg><span class="label">Help &amp; FAQ</span></button>
   </nav>
   <div class="sb-foot">
@@ -358,6 +375,17 @@
     <div class="meta" style="margin-top:.4rem">New users choose their own password at first sign-in. Each user has a private library: nobody, admins included, sees another user's documents.</div>
     <div id="userMsg"></div>
   </div>
+  <div id="orgConn" class="orgconn"></div>
+  <div class="card" style="margin-top:1rem">
+    <h2>Who can create an account</h2>
+    <div class="regchoice" role="radiogroup" aria-label="Who can create an account">
+      <label><input type="radio" name="registration" value="closed"> <span><strong>Only admins</strong><span class="meta">Nobody can make an account on the sign-in page. You add people above.</span></span></label>
+      <label><input type="radio" name="registration" value="approval"> <span><strong>Anyone, with your approval</strong><span class="meta">Anyone who can open this page can ask for an account. It can't sign in until an admin approves it below.</span></span></label>
+      <label><input type="radio" name="registration" value="open"> <span><strong>Anyone</strong><span class="meta">Anyone who can open this page can make an account and use it at once.</span></span></label>
+    </div>
+    <div class="meta" style="margin-top:.5rem">Each new account gets its own library and uses its own AI provider. There is no limit yet on how much an account can store, so only open this up on a server where that's fine. <button class="link" type="button" data-faq="faq-signup">More</button></div>
+    <div class="row" style="margin-top:.75rem"><button class="btn primary" type="button" id="regSave" disabled>Save changes</button><div id="regMsg"></div></div>
+  </div>
   <div class="card" style="margin-top:1rem">
     <h2>Users</h2>
     <div id="userList"></div>
@@ -419,9 +447,24 @@
             <ul>
               <li><strong>LM Studio</strong>: a model running on your own computer or network. Documents never leave it, and there is no per-document cost, but a small local model is slower and less accurate on hard documents.</li>
               <li><strong>OpenAI</strong> or <strong>Anthropic (Claude)</strong>: your own API key. What you upload is sent to that company to be read, and the usage is billed to your key.</li>
+              <li><strong>Shared by your organization</strong>, when an admin has set one up: <a href="#faq-shared-ai">see below</a>.</li>
             </ul>
             <p>Until you choose, documents are saved and searchable but wait to be read (unless whoever runs this library set a default model for everyone). The top bar shows which model is reading your documents and whether it's answering. Your key is stored encrypted on the server and is never shown again in full. Each provider keeps its own key, so you can switch to LM Studio and back without typing the key again; to delete a key, choose that provider and click <strong>Forget the saved … key</strong>.</p>
             <p>The model matters most for scans and photos: see <a href="#faq-scan-model">How accurate is it?</a></p>
+          </div>
+        </details>
+
+        <details class="faq" id="faq-shared-ai">
+          <summary>What is the AI connection shared by my organization?</summary>
+          <div>
+            <p>An admin can set up one AI connection (LM Studio, OpenAI or Anthropic) for everyone, on the <strong>Users</strong> tab under <em>Shared AI connection</em>. It's offered to every account under <strong>Settings › AI provider</strong> as <em>Shared by your organization</em>, but nobody is moved to it: each account chooses it, or keeps its own provider.</p>
+            <ul>
+              <li><strong>What you see:</strong> the provider and the model. Not the key, and not the address of a shared LM Studio. You can't pick another model with it; the admin chose one.</li>
+              <li><strong>Who pays:</strong> with OpenAI or Anthropic, the admin's key is billed for everything read with it. Regular accounts are still limited to their hourly number of readings; admins aren't.</li>
+              <li><strong>Where your documents go:</strong> to that provider, under the admin's account with it. <em>Ask your documents</em> asks again before sending passages to it, even if you allowed the same company with your own key.</li>
+              <li><strong>Your own key stays saved</strong>, so you can switch back to it without typing it again.</li>
+            </ul>
+            <p>If an admin stops sharing it, documents you add wait to be read until you choose another provider; Settings says so. An admin's own documents use the shared connection only if the admin chooses it too.</p>
           </div>
         </details>
 
@@ -1045,7 +1088,7 @@
             <p>Only the matching passages (up to 8, usually a few thousand characters) and your question, to the provider in <strong>Settings › AI provider</strong>. The Ask tab shows which one, and each answer says how much was sent.</p>
             <ul>
               <li><strong>LM Studio</strong> (a model on your own network): allowed unless you choose <em>Stop sending passages</em>.</li>
-              <li><strong>OpenAI or Anthropic</strong> (cloud services): you're asked once, before the first question. Until you allow it, nothing is sent.</li>
+              <li><strong>OpenAI or Anthropic</strong> (cloud services): you're asked once, before the first question. Until you allow it, nothing is sent. The connection <a href="#faq-shared-ai">shared by your organization</a> is asked about on its own.</li>
             </ul>
             <p><strong>Just search</strong> never uses the AI: it lists the matching passages for free, wherever the model runs.</p>
             <p>Documents <a href="#faq-no-ai">kept away from AI</a> are never sent, whatever you ask. If any of them match your question, the answer says how many, and <em>Just search</em> shows them.</p>
@@ -1243,6 +1286,20 @@
           <summary>Who can see my documents?</summary>
           <div>
             <p>Only you. Each account has a private library: documents, original files, tags and custom types. Admins manage accounts but can't see other people's documents.</p>
+          </div>
+        </details>
+
+        <details class="faq" id="faq-signup">
+          <summary>How do people get an account?</summary>
+          <div>
+            <p>An admin chooses on the <strong>Users</strong> tab, under <em>Who can create an account</em>, and presses <em>Save changes</em>:</p>
+            <ul>
+              <li><strong>Only admins</strong> (the default): admins add people on the Users tab. The sign-in page has no way to make an account.</li>
+              <li><strong>Anyone, with your approval:</strong> the sign-in page has <em>Create one</em>. The new account can't sign in until an admin presses <em>Approve</em> on the Users tab; the number of accounts waiting shows beside Users. <em>Delete</em> turns one down.</li>
+              <li><strong>Anyone:</strong> the new account can be used at once.</li>
+            </ul>
+            <p>People who make their own account choose their own password and are always regular users, never admins. Each starts with an empty library and has to choose its own AI provider, so their documents are read with their own key, not yours.</p>
+            <p>The trade-off: anyone who can reach the page can then use your server's disk and processor. There is no limit yet on how much one account stores, so only open it up on a server where that's fine. One address can try 10 times an hour, and at most 100 accounts can wait for approval at once.</p>
           </div>
         </details>
 

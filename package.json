@@ -2,6 +2,7 @@
   "name": "dogear",
   "version": "1.0.0",
   "description": "A private, self-hosted document library that reads your documents, checks what it read and shows the page it came from.",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "engines": {
