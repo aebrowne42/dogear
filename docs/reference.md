@@ -231,26 +231,35 @@ table's columns or suggest a type from it. It is set per upload (*Text only, no 
 `findDocuments`, SQLite FTS5, no model): every word must occur, the beginning of a word is enough, "quoted words" must be next to
 each other, amounts match with or without separators. A match in the text comes back as `hit: {page, text, marks}`.
 
-## Help tab (FAQ)
-The **Help** tab answers users' questions in plain words, in the order people meet them:
-- **Getting started:** the AI provider and its default, documents without AI, what happens when the AI is off, file types,
-  adding files automatically, healthcare files, search.
-- **Document types:** when Generic fits, when to make a type, keeping types lean.
-- **Scans and photos:** read by the vision model; how long documents are read in parts; OCR only places words; how much the model matters; photo tips.
-- **CSV and spreadsheets.**
-- **Checking results.**
-- **Dashboard, Explore and Trends:** what "Things to try" is and how ideas are chosen, which to use, rows vs documents,
-  the Overview cards, cross-tables, reading a trend's summary line, empty or patchy trends, Ask in Explore and Trends,
-  fields that can't be totalled, saving and pinning.
-- **Ask your documents:** how it works, how it differs from Ask in Explore and Trends, what is sent, cost, indexing, "not found",
-  search by meaning.
-- **Organizing and exporting.**
-- **Speed and cost:** tokens, the CSV example, the text limit.
-- **Accounts and privacy.** It has a search box and a section list. The content is static markup in `public/index.html`
-(`#tab-help`, one `<details class="faq" id="faq-…">` per question), so editing an answer is just HTML. Any element with
-`data-faq="faq-…"` anywhere in the app opens the help at that answer (used next to the upload type picker, on the Schemas and
-Review tabs, in a CSV's Table view, and in the Explore and Trends panels); links inside answers use `href="#faq-…"` / `#help-…`. When the app's behaviour
-changes, update the matching answer.
+## Help tab
+The **Help** tab is a small set of pages, one shown at a time, with a list of every page on the left (on a phone, below the
+overview). The **Overview** has five first steps, a card per topic and three habits that save time and money. The pages, grouped:
+- **Start here:** how Dogear works (the four steps, files that need no AI, how long a document takes, words used); AI: none,
+  local or cloud (a comparison table, the shared connection, documents kept away from AI).
+- **Add documents:** uploading files (file types, folders, the queue and duplicates, when the AI is off); scans and photos;
+  CSV and spreadsheets; adding automatically (watched folder, API tokens).
+- **Document types:** choosing a type; making your own; changing a type (what follows at once, what needs a new reading).
+- **Check and correct:** Review flags, statement checks, highlights, hand corrections.
+- **Find answers:** search; Ask AI (how an answer is made, what is sent, cost, asking each document, search by meaning).
+- **Reports and charts:** Home (ideas, the board, insights, paid bills); Explore (with the Ask bar, saving and pinning); Trends.
+- **Organize and share:** tags, summaries and export; webhooks, the digest and alerts.
+- **Accounts and privacy:** where documents go (a table of everything that leaves the server); accounts, sign-up and limits.
+- **Speed and cost:** tokens, what is slow, five ways to bring it down, the CSV example, the text limit.
+- **Reference:** Troubleshooting (questions phrased as what the user sees, each pointing to the full answer), keyboard
+  shortcuts, settings at a glance.
+
+The content is static markup in `public/index.html` (`#tab-help`): one `<article class="help-page" id="help-…">` per page,
+listed in `#helpToc` in reading order, its sections as `<h3 id="faq-…">`, and Troubleshooting's questions as
+`<details class="faq" id="faq-…">`. Editing an answer is just HTML. `app.js` ("HELP") adds each page's breadcrumb (from its
+group in the list), "On this page" when it has three sections or more, and previous / next links; a new page only needs its
+`<article>` and a link in `#helpToc`. Callouts are `<div class="callout tip">` or `callout warn`; numbered steps are
+`<ol class="help-steps">`.
+
+The address follows the page (`#help/ask`). Search looks at every section and question and lists them with the words marked.
+Any element with `data-faq="<id>"` anywhere in the app opens the help at that section or page (used next to the upload type
+picker, on the Document types and Review tabs, in a CSV's Table view, in Settings, and in the Explore and Trends panels); links
+inside the help use `href="#faq-…"` / `#help-…`. Keep the ids those `data-faq` links use. When the app's behaviour changes,
+update the matching section.
 
 ## Money documents of any type (kinds, not ids)
 The checks and the statement trends go by what a type says it *is* (its kind under *Dashboard & trends*: account statement,

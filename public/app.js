@@ -253,7 +253,7 @@ function showShortcuts() {
 const TAB_META = {
   dashboard: ["Home", "Your library at a glance"], documents: ["Library", ""], review: ["Review", "Documents to check"],
   ask: ["Ask AI", "Answers from your documents, with sources"], explore: ["Explore", "Reports on any field"], trends: ["Trends", "How things change over time"],
-  schemas: ["Document types", ""], users: ["Users", ""], help: ["Help & FAQ", ""],
+  schemas: ["Document types", ""], users: ["Users", ""], help: ["Help", ""],
 };
 const HASH_OF = { dashboard: "home", documents: "library" };
 const TAB_OF_HASH = { home: "dashboard", library: "documents" };
@@ -263,8 +263,9 @@ function startFromAddress() {
   if (page === "doc" && /^[0-9a-f-]{36}$/.test(id ?? "")) { if (shown?.id !== id) { showTab("documents"); openDoc(id); } return; }
   if (shown) closeViewer();
   showTab(TAB_OF_HASH[page] ?? (page || "dashboard"));
+  if (page === "help") showHelpPage(id ? `help-${id}` : HELP_HOME); // #help/ask: one page of the help
 }
-// the address typed or changed by hand (our own changes use replaceState, which doesn't fire this); help links are #faq-…
+// the address typed or changed by hand (our own changes use replaceState, which doesn't fire this); links inside the help are #faq-… / #help-…
 addEventListener("hashchange", () => { if (booted && !/^#(faq|help)-/.test(location.hash)) startFromAddress(); });
 function setPageTitle(title, crumb = "") {
   $("pageTitle").textContent = title; $("pageCrumb").textContent = crumb;
@@ -335,54 +336,134 @@ function showTab(name) {
   if (name === "documents" || name === "review") loadHistory();
   if (name === "schemas") renderSchemaList();
   if (name === "users") { loadUsers(); loadOrgConnection(); }
+  if (name === "help") showHelpPage(helpPage, { scroll: false });
 }
 document.querySelectorAll("#nav button").forEach((b) => b.onclick = () => { if (shown) closeViewer(); showTab(b.dataset.tab); });
 
 // ======================================================================= HELP
-// The FAQ is static markup in index.html (tab-help). Here: search, the section list, and opening one answer from anywhere
-// (any element with data-faq="<details id>", or a #faq-/#help- link inside the help).
-const helpItems = () => [...document.querySelectorAll("#tab-help details.faq")];
-const plainText = (el) => el.textContent.replace(/\s+/g, " ").toLowerCase();
+// The help is static markup in index.html (tab-help): one <article class="help-page" id="help-…"> per page, in the order of
+// #helpToc, with its sections as <h3 id="faq-…">. Here: showing one page at a time (its place in the address is #help/<page>),
+// the breadcrumb, "On this page" and previous / next links made from the list, search across every section, and opening any
+// id from anywhere (any element with data-faq="<id>", or a #faq-/#help- link inside the help).
+const HELP_HOME = "help-home";
+let helpPage = HELP_HOME;
+const helpPages = () => [...document.querySelectorAll("#tab-help .help-page")];
+const helpLinks = () => [...document.querySelectorAll("#helpToc a")];
+const plainText = (el) => el.textContent.replace(/\s+/g, " ").trim();
+const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** Show the help with one answer open (and briefly highlighted), or a whole section. */
+// once, at start: each page gets its breadcrumb (from its group in the list), "On this page" when it has three sections or
+// more, and links to the pages before and after it
+(function decorateHelp() {
+  const links = helpLinks();
+  links.forEach((a, i) => {
+    const page = document.getElementById(a.getAttribute("href").slice(1));
+    if (!page || page.id === HELP_HOME) return;
+    let grp = a.previousElementSibling;
+    while (grp && !grp.classList.contains("grp")) grp = grp.previousElementSibling;
+    page.prepend(h("div", { class: "help-crumb" }, h("a", { href: `#${HELP_HOME}` }, "Help"), grp ? ` › ${grp.textContent}` : null));
+    const heads = [...page.querySelectorAll(":scope > h3[id]")];
+    if (heads.length >= 3) page.querySelector(".help-lead")?.after(h("nav", { class: "help-onpage", "aria-label": "On this page" },
+      h("strong", {}, "On this page"), h("ul", {}, heads.map((x) => h("li", {}, h("a", { href: `#${x.id}` }, x.textContent))))));
+    const prev = links[i - 1], next = links[i + 1];
+    const step = (l, cls, label) => l ? h("a", { href: l.getAttribute("href"), class: cls }, h("span", {}, label), l.textContent) : h("span");
+    page.append(h("div", { class: "help-pager" }, step(prev, "prev", "Previous"), step(next, "next", "Next")));
+  });
+})();
+
+/** Show one page of the help (an unknown id shows the overview). */
+function showHelpPage(id, { scroll = true } = {}) {
+  if (!document.getElementById(id)?.matches(".help-page")) id = HELP_HOME;
+  helpPage = id;
+  for (const p of helpPages()) p.hidden = p.id !== id;
+  $("helpResults").hidden = true;
+  for (const a of helpLinks()) {
+    const on = a.getAttribute("href") === `#${id}`;
+    a.classList.toggle("active", on);
+    if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+  }
+  document.querySelector("#tab-help .help").classList.toggle("reading", id !== HELP_HOME);
+  if (currentTab === "help") {
+    setPageTitle("Help", id === HELP_HOME ? "" : plainText(document.querySelector(`#${id} .help-title`)));
+    setAddress(id === HELP_HOME ? "help" : `help/${id.slice(5)}`);
+  }
+  if (scroll) scrollTo({ top: 0 });
+}
+
+/** Open the help at a page, a section (h3) or a question (details), and briefly highlight it. */
 function openFaq(id) {
-  const q = $("helpSearch");
-  if (q.value) { q.value = ""; filterHelp(); }
+  if ($("helpSearch").value) { $("helpSearch").value = ""; searchHelp(); }
   if (currentTab !== "help") showTab("help");
   const el = document.getElementById(id);
-  if (!el) return;
-  if (el.matches("details.faq")) {
-    el.open = true;
-    el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
-    el.querySelector("summary").focus({ preventScroll: true });
-  }
-  el.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+  const page = el?.closest(".help-page");
+  if (!page) return;
+  showHelpPage(page.id, { scroll: el === page });
+  if (el === page) return;
+  if (el.matches("details")) el.open = true;
+  const mark = el.matches("details") ? el.querySelector("summary") : el;
+  mark.classList.remove("flash"); void mark.offsetWidth; mark.classList.add("flash");
+  el.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "start" });
+  if (el.matches("details")) mark.focus({ preventScroll: true });
 }
 
-/** Every word typed must appear in the question or its answer; matches open, sections with none hide. */
-function filterHelp() {
-  const words = $("helpSearch").value.toLowerCase().split(/\s+/).filter(Boolean);
-  let shown = 0;
-  for (const d of helpItems()) {
-    const hit = !words.length || words.every((w) => plainText(d).includes(w));
-    d.hidden = !hit;
-    if (words.length) d.open = hit;
-    if (hit) shown++;
+// search: every section (an h3 and what follows it, or one question) is an entry; every word typed must be in it
+let helpIndex = null;
+function buildHelpIndex() {
+  const out = [];
+  for (const page of helpPages()) {
+    if (page.id === HELP_HOME) continue;
+    const title = plainText(page.querySelector(".help-title"));
+    let cur = { page, el: page, head: "", text: "" };
+    const push = () => { if (cur.text.trim()) out.push(cur); };
+    for (const node of page.children) {
+      if (node.matches(".help-crumb, .help-onpage, .help-pager, .help-title")) continue;
+      if (node.matches("h3[id]")) { push(); cur = { page, el: node, head: plainText(node), text: "" }; continue; }
+      if (node.matches("details.faq[id]")) {
+        push();
+        out.push({ page, el: node, head: plainText(node.querySelector("summary")), text: plainText(node.querySelector("summary + *") ?? node) });
+        cur = { ...cur, text: "" };
+        continue;
+      }
+      cur.text += ` ${plainText(node)}`;
+    }
+    push();
+    for (const e of out) if (e.page === page) Object.assign(e, { title, text: e.text.trim(), hay: `${title} ${e.head} ${e.text}`.toLowerCase() });
   }
-  if (!words.length) for (const d of helpItems()) d.open = false;
-  for (const sec of document.querySelectorAll("#tab-help .help-sec")) {
-    const any = [...sec.querySelectorAll("details.faq")].some((d) => !d.hidden);
-    sec.hidden = !any;
-    document.querySelector(`#helpToc a[href="#${sec.id}"]`)?.classList.toggle("dim", !any);
-  }
-  document.querySelector("#tab-help .help-tips").hidden = words.length > 0;
-  $("helpNone").hidden = shown > 0;
-  $("helpCount").textContent = words.length ? (shown ? `${plural(shown, "answer")} found` : "") : "";
-  helpSpy();
+  return out;
 }
-$("helpSearch").addEventListener("input", filterHelp);
-$("helpSearch").addEventListener("keydown", (e) => { if (e.key === "Escape" && e.target.value) { e.target.value = ""; filterHelp(); } });
-// links inside the help go to the answer or section without touching the address (the app doesn't route by #)
+const escapeRe = (w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** About 180 characters of the text around the first word found, with every word marked. */
+function helpSnippet(text, words) {
+  const low = text.toLowerCase();
+  const at = Math.max(0, Math.min(...words.map((w) => low.indexOf(w)).filter((i) => i >= 0), text.length));
+  let from = Math.max(0, at - 60);
+  if (from > 0) { const sp = text.indexOf(" ", from); if (sp >= 0 && sp < at) from = sp + 1; } // start on a whole word
+  let cut = text.slice(from, from + 180);
+  cut = `${from > 0 ? "…" : ""}${cut}${from + 180 < text.length ? "…" : ""}`;
+  const re = new RegExp(`(${words.map(escapeRe).join("|")})`, "gi");
+  return cut.split(re).map((part, i) => (i % 2 ? h("mark", {}, part) : part));
+}
+function searchHelp() {
+  const raw = $("helpSearch").value.trim();
+  const words = [...new Set(raw.toLowerCase().split(/\s+/).filter(Boolean))];
+  if (!words.length) { showHelpPage(helpPage, { scroll: false }); return; }
+  helpIndex ??= buildHelpIndex();
+  const score = (e) => words.reduce((s, w) => s + (e.head.toLowerCase().includes(w) ? 3 : 0) + (e.title.toLowerCase().includes(w) ? 2 : 0) + (e.text.toLowerCase().includes(w) ? 1 : 0), 0);
+  const hits = helpIndex.filter((e) => words.every((w) => e.hay.includes(w))).map((e) => [e, score(e)]).sort((a, b) => b[1] - a[1]).slice(0, 40).map(([e]) => e);
+  for (const p of helpPages()) p.hidden = true;
+  for (const a of helpLinks()) a.classList.remove("active");
+  if ($("helpResults").hidden) scrollTo({ top: 0 });
+  $("helpResults").hidden = false;
+  setPageTitle("Help", "Search");
+  $("helpResultsTitle").textContent = hits.length ? `${plural(hits.length, "result")} for “${raw}”` : `No results for “${raw}”`;
+  fill($("helpResultList"), hits.map((e) => h("a", { class: "help-hit", href: `#${e.el.id}` },
+    h("span", { class: "help-hit-where" }, e.head ? `${e.title} › ` : null, h("strong", {}, e.head || e.title)),
+    h("span", { class: "help-hit-snip" }, helpSnippet(e.text, words)))));
+  $("helpNone").hidden = hits.length > 0;
+}
+$("helpSearch").addEventListener("input", searchHelp);
+$("helpSearch").addEventListener("keydown", (e) => { if (e.key === "Escape" && e.target.value) { e.target.value = ""; searchHelp(); } });
+// links inside the help open the page or section without a full route change (the app routes only by #page/id)
 $("tab-help").addEventListener("click", (e) => {
   const a = e.target.closest('a[href^="#faq-"], a[href^="#help-"]');
   if (!a) return;
@@ -394,19 +475,6 @@ document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-faq]");
   if (b) { e.preventDefault(); openFaq(b.dataset.faq); }
 });
-// the section list follows the reading position: the last section whose heading has scrolled past the top third
-let helpSpyQueued = false;
-function helpSpy() {
-  helpSpyQueued = false;
-  if (currentTab !== "help") return;
-  const line = window.innerHeight / 3;
-  let cur = null;
-  for (const sec of document.querySelectorAll("#tab-help .help-sec")) if (!sec.hidden && sec.getBoundingClientRect().top <= line) cur = sec.id;
-  document.querySelectorAll("#helpToc a").forEach((a) => a.classList.toggle("active", a.getAttribute("href") === `#${cur}`));
-}
-const queueHelpSpy = () => { if (!helpSpyQueued) { helpSpyQueued = true; requestAnimationFrame(helpSpy); } };
-window.addEventListener("scroll", queueHelpSpy, { passive: true });
-$("tab-help").addEventListener("toggle", queueHelpSpy, true); // opening an answer moves the sections below it
 
 // ---------- health
 let lastHealth = null;
@@ -5712,7 +5780,7 @@ function paletteCommands() {
   return [
     go("dashboard", "Home", "home"), go("documents", "Library", "library"), go("review", "Review", "review", "Documents to check"),
     go("ask", "Ask AI", "sparkles", "Answers from your documents"), go("explore", "Explore", "explore", "Reports on any field"), go("trends", "Trends", "trends"),
-    go("schemas", "Document types", "types"), ...(me?.admin ? [go("users", "Users", "users")] : []), go("help", "Help & FAQ", "help"),
+    go("schemas", "Document types", "types"), ...(me?.admin ? [go("users", "Users", "users")] : []), go("help", "Help", "help", "Guides, troubleshooting, FAQ"),
     { group: "Actions", label: "Upload documents", ico: "upload", keys: "U", run: () => openUpload() },
     { group: "Actions", label: "Review flagged documents one by one", ico: "check-circle", run: () => { showTab("review"); startReview(); } },
     { group: "Actions", label: "Suggest a document type with AI", ico: "sparkles", run: () => { showTab("schemas"); $("aiSchema").click(); } },

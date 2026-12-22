@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dogear</title>
 <meta name="description" content="Turn PDFs, scans, spreadsheets and photos into structured data you can search, chart and ask questions about.">
-<meta name="theme-color" content="#4f46e5">
+<meta name="theme-color" content="#047857">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles.css">
@@ -143,7 +143,7 @@
     <div class="navgrp">Manage</div>
     <button data-tab="schemas"><svg class="ico"><use href="#i-types"/></svg><span class="label">Document types</span></button>
     <button data-tab="users" id="usersTab" hidden><svg class="ico"><use href="#i-users"/></svg><span class="label">Users</span><span class="count" id="usersCount" title="Accounts waiting for approval" hidden></span></button>
-    <button data-tab="help"><svg class="ico"><use href="#i-help"/></svg><span class="label">Help &amp; FAQ</span></button>
+    <button data-tab="help"><svg class="ico"><use href="#i-help"/></svg><span class="label">Help</span></button>
   </nav>
   <div class="sb-foot">
     <button class="sbbtn" type="button" id="settingsBtn"><svg class="ico"><use href="#i-settings"/></svg> Settings</button>
@@ -391,936 +391,1038 @@
     <div id="userList"></div>
   </div>
 </section>
-<!-- ============ Help / FAQ (static; search and deep links in app.js, see "HELP") -->
+<!-- ============ Help (static articles; navigation, search and deep links in app.js, see "HELP")
+     One <article class="help-page" id="help-…"> per page, listed in #helpToc. Sections inside a page are <h3 id="faq-…">;
+     any element with data-faq="faq-…" in the app opens the page holding that id and scrolls to it. -->
 <section id="tab-help" hidden>
   <div class="help">
-    <aside class="help-nav" aria-label="Help sections">
+    <aside class="help-nav" aria-label="Help topics">
       <input type="search" id="helpSearch" placeholder="Search help…" aria-label="Search the help" autocomplete="off">
-      <div class="meta" id="helpCount" role="status"></div>
       <nav id="helpToc">
-        <a href="#help-start">Getting started</a>
-        <a href="#help-types">Document types</a>
+        <a href="#help-home">Overview</a>
+        <div class="grp">Start here</div>
+        <a href="#help-how">How Dogear works</a>
+        <a href="#help-ai">AI: none, local or cloud</a>
+        <div class="grp">Add documents</div>
+        <a href="#help-upload">Uploading files</a>
         <a href="#help-scans">Scans and photos</a>
         <a href="#help-tables">CSV and spreadsheets</a>
-        <a href="#help-checking">Checking results</a>
-        <a href="#help-analysis">Dashboard, Explore and Trends</a>
-        <a href="#help-rag">Ask your documents</a>
-        <a href="#help-organizing">Organizing and exporting</a>
-        <a href="#help-speed">Speed and cost</a>
-        <a href="#help-privacy">Accounts and privacy</a>
+        <a href="#help-auto">Adding automatically</a>
+        <div class="grp">Document types</div>
+        <a href="#help-types">Choosing a type</a>
+        <a href="#help-own-type">Making your own type</a>
+        <a href="#help-type-edit">Changing a type</a>
+        <div class="grp">Check and correct</div>
+        <a href="#help-review">Review and checks</a>
+        <div class="grp">Find answers</div>
+        <a href="#help-search">Search</a>
+        <a href="#help-ask">Ask AI</a>
+        <div class="grp">Reports and charts</div>
+        <a href="#help-home-board">Home</a>
+        <a href="#help-explore">Explore</a>
+        <a href="#help-trends">Trends</a>
+        <div class="grp">Organize and share</div>
+        <a href="#help-organize">Tags, summaries and export</a>
+        <a href="#help-outbound">Webhooks, digest and alerts</a>
+        <div class="grp">Accounts and privacy</div>
+        <a href="#help-privacy">Where your documents go</a>
+        <a href="#help-accounts">Accounts and limits</a>
+        <div class="grp">Speed and cost</div>
+        <a href="#help-cost">Making reading faster and cheaper</a>
+        <div class="grp">Reference</div>
+        <a href="#help-trouble">Troubleshooting</a>
+        <a href="#help-keys">Keyboard shortcuts</a>
+        <a href="#help-settings">Settings at a glance</a>
       </nav>
     </aside>
 
     <div class="help-body">
-      <h2 class="help-title">Help &amp; FAQ</h2>
-      <p class="help-lead">How the library reads your documents, and how to get the most out of it. Most answers come down to one idea:
-        <strong>the more the AI has to write, the slower and costlier a document is</strong>, so tell it exactly what you need.</p>
-
-      <div class="help-tips">
-        <div class="card"><strong>Pick the type when you know it</strong><p>Auto-detect is handy for a mixed pile. For a batch of the same kind, choosing the type skips a step on every file.</p></div>
-        <div class="card"><strong>Keep types lean</strong><p>Every field is something the AI writes for every document. Ask only for what you'll look at.</p></div>
-        <div class="card"><strong>Tables belong in CSV</strong><p>Rows in a CSV are copied straight across, with no AI after the first file. The same rows in a PDF are written out by the AI one at a time.</p></div>
+      <div id="helpResults" hidden>
+        <h2 class="help-title" id="helpResultsTitle">Search results</h2>
+        <div id="helpResultList"></div>
+        <p class="meta" id="helpNone" hidden>Nothing in the help matches. Try fewer or different words, or look in <a href="#help-trouble">Troubleshooting</a>.</p>
       </div>
 
-      <!-- ---------------------------------------------------------------- -->
-      <section class="help-sec" id="help-start">
-        <h3>Getting started</h3>
+      <!-- ================================================================ OVERVIEW -->
+      <article class="help-page" id="help-home">
+        <h2 class="help-title">Help</h2>
+        <p class="help-lead">Dogear keeps your documents, reads the values you care about into fields, and checks them. You can then search,
+          chart and ask questions, with the source page one click away.</p>
 
-        <details class="faq" id="faq-what">
-          <summary>What does the library do with a file?</summary>
-          <div>
-            <p>Each upload goes through the same steps:</p>
-            <ol>
-              <li><strong>Sort:</strong> work out what kind of document it is (or use the type you picked).</li>
-              <li><strong>Read:</strong> an AI model fills in that type's fields (vendor, dates, totals, line items…) as structured data.</li>
-              <li><strong>Check:</strong> required values, number formats, whether totals add up, and, for PDFs and photos, whether each value can be found on the page.</li>
-              <li><strong>Store:</strong> the values and the original file, so you can always compare against the source.</li>
-            </ol>
-            <p>Some files skip the AI entirely: healthcare formats (HL7, FHIR, C-CDA, X12) are parsed exactly, and CSV tables are copied cell by cell once their columns are known (see <a href="#faq-csv-how">How are CSV files read?</a>).</p>
-          </div>
+        <h3 id="help-start">New here? Start with these five steps</h3>
+        <ol class="help-steps">
+          <li><strong>Choose how AI is used.</strong> Open <strong>Settings › AI provider</strong> (bottom of the sidebar) and pick a model, or none.
+            <a href="#help-ai">Compare the choices</a>.</li>
+          <li><strong>Upload a few documents.</strong> Drop files or a folder anywhere on the page. <a href="#help-upload">What you can upload</a>.</li>
+          <li><strong>Check what was read.</strong> Anything that looks wrong goes to <strong>Review</strong>. Click a value to see where it is on the page.
+            <a href="#help-review">How checking works</a>.</li>
+          <li><strong>Make a type for what you get often.</strong> Pay stubs, utility bills, lab results: a type of your own reads only the fields you want.
+            <a href="#help-own-type">Making your own type</a>.</li>
+          <li><strong>Ask and explore.</strong> Ask questions on <strong>Ask AI</strong>, build reports in <strong>Explore</strong>, and see change over time in <strong>Trends</strong>.</li>
+        </ol>
+
+        <h3 id="help-topics">Browse by topic</h3>
+        <div class="help-cards">
+          <a class="help-card" href="#help-upload"><strong>Add documents</strong><span>Files, folders, scans, CSV tables, and adding from a scanner or script.</span></a>
+          <a class="help-card" href="#help-types"><strong>Document types</strong><span>Which fields are read, and how to make types of your own.</span></a>
+          <a class="help-card" href="#help-review"><strong>Check and correct</strong><span>Why documents are flagged, and how to fix a value.</span></a>
+          <a class="help-card" href="#help-ask"><strong>Find answers</strong><span>Search every word, and ask questions answered with quotes.</span></a>
+          <a class="help-card" href="#help-explore"><strong>Reports and charts</strong><span>Home, Explore and Trends: totals, rankings and change over time.</span></a>
+          <a class="help-card" href="#help-outbound"><strong>Organize and share</strong><span>Tags, summaries, export, webhooks, the digest and alerts.</span></a>
+          <a class="help-card" href="#help-privacy"><strong>Accounts and privacy</strong><span>Who sees your documents, what is sent where, and the limits.</span></a>
+          <a class="help-card" href="#help-cost"><strong>Speed and cost</strong><span>What makes a document slow or costly, and how to bring it down.</span></a>
+          <a class="help-card" href="#help-trouble"><strong>Troubleshooting</strong><span>Something looks wrong? Start from what you see.</span></a>
+        </div>
+
+        <h3 id="help-habits">Three habits that save time and money</h3>
+        <ul>
+          <li><strong>Pick the type when you know it.</strong> Auto-detect is handy for a mixed pile. For a batch of one kind, picking the type skips a step on every file.</li>
+          <li><strong>Keep types lean.</strong> The model writes every field for every document. Ask only for what you'll look at.</li>
+          <li><strong>Get tables as CSV.</strong> Rows in a CSV are copied straight across, with no AI after the first file. The same rows in a PDF are written out by the model one at a time.</li>
+        </ul>
+      </article>
+
+      <!-- ================================================================ START HERE -->
+      <article class="help-page" id="help-how" hidden>
+        <h2 class="help-title">How Dogear works</h2>
+        <p class="help-lead">Every file goes through the same four steps. You always keep the original, so you can compare what was read with the source.</p>
+
+        <h3 id="faq-what">What happens to a file</h3>
+        <ol class="help-steps">
+          <li><strong>Sort.</strong> Work out what kind of document it is, or use the type you picked.</li>
+          <li><strong>Read.</strong> An AI model fills in that type's fields: vendor, dates, totals, line items.</li>
+          <li><strong>Check.</strong> Required values, number formats, whether totals add up, and for PDFs and photos, whether each value can be found on the page.</li>
+          <li><strong>Store.</strong> The values, the document's text and the original file.</li>
+        </ol>
+
+        <h3 id="faq-no-model">Files that need no AI</h3>
+        <ul>
+          <li><strong>Healthcare files</strong> (HL7 v2, FHIR, C-CDA, X12) uploaded with Auto-detect are recognised by their contents and converted exactly.
+            They're instant and free, and nothing is guessed. If you pick a specific type instead, they go to the model like any other text.</li>
+          <li><strong>CSV tables</strong> are copied cell by cell once their columns are known. See <a href="#faq-csv-how">How CSV files are read</a>.</li>
+          <li><strong>Documents you keep away from AI</strong> are stored with their text, and nothing else is filled in. See <a href="#faq-no-ai">Keeping a document away from AI</a>.</li>
+        </ul>
+
+        <h3 id="faq-time">How long a document takes</h3>
+        <p>From under a second to a few minutes. It depends on how much the model has to <em>write</em>, not on the file size. A one-page receipt is quick.
+          A statement with 150 transactions makes the model write all 150 rows. Local models are slower than cloud ones.
+          See <a href="#help-cost">Making reading faster and cheaper</a>.</p>
+
+        <h3 id="faq-words">Words used in this help</h3>
+        <dl class="help-dl">
+          <dt>Document type</dt><dd>The list of fields to read from a kind of document. An Invoice has a number, a vendor, dates and totals.</dd>
+          <dt>Reading</dt><dd>One pass of the model over a document to fill in its fields. Readings are what cost time and money.</dd>
+          <dt>Review</dt><dd>The list of documents with something to check: a missing value, totals that don't add up, an unsure type.</dd>
+          <dt>Table field</dt><dd>A field that holds repeating rows: transactions, line items, results.</dd>
+          <dt>OCR</dt><dd>Text recognition: finding the words on a scan or photo. It runs on this server.</dd>
+        </dl>
+      </article>
+
+      <article class="help-page" id="help-ai" hidden>
+        <h2 class="help-title">AI: none, local or cloud</h2>
+        <p class="help-lead">You choose which AI reads your documents, or none. You can mix the three, document by document.</p>
+
+        <h3 id="faq-ai">The three choices</h3>
+        <table class="t help-table">
+          <thead><tr><th></th><th>No AI</th><th>Local AI (LM Studio)</th><th>Cloud AI (OpenAI, Anthropic)</th></tr></thead>
+          <tbody>
+            <tr><td>Where documents go</td><td>Nowhere. They stay on this server.</td><td>To a model on your own computer or network.</td><td>To that company, to be read.</td></tr>
+            <tr><td>Cost</td><td>None</td><td>None per document</td><td>Billed to your own API key</td></tr>
+            <tr><td>What is filled in</td><td>Nothing. You type values yourself.</td><td>Every field</td><td>Every field</td></tr>
+            <tr><td>Speed and accuracy</td><td>Instant</td><td>Slower, and weaker on hard scans</td><td>Fast, and the most accurate</td></tr>
+          </tbody>
+        </table>
+        <p>Set it under <strong>Settings › AI provider</strong>. The top bar shows which model reads your documents and whether it answers.
+          Until you choose, documents are saved and searchable but wait to be read, unless whoever runs the server set a default model for everyone.</p>
+        <p>Your key is stored encrypted on the server and is never shown again in full. Each provider keeps its own key, so you can switch to LM Studio and
+          back without typing it again. To delete a key, choose that provider and click <strong>Forget the saved … key</strong>.</p>
+        <div class="callout tip"><strong>Tip</strong> The model matters most for scans and photos. See <a href="#faq-scan-model">How accurate scans are</a>.</div>
+
+        <h3 id="faq-shared-ai">A connection shared by your organization</h3>
+        <p>An admin can set up one AI connection for everyone, on the <strong>Users</strong> tab under <em>Shared AI connection</em>. It appears under
+          <strong>Settings › AI provider</strong> as <em>Shared by your organization</em>. Nobody is moved to it: each account chooses it, or keeps its own provider.</p>
+        <ul>
+          <li><strong>What you see:</strong> the provider and the model. Not the key, and not the address of a shared LM Studio. The admin chose the model.</li>
+          <li><strong>Who pays:</strong> with OpenAI or Anthropic, the admin's key. Regular accounts still have their hourly number of readings.</li>
+          <li><strong>Where documents go:</strong> to that provider, under the admin's account. <em>Ask AI</em> asks again before sending passages to it.</li>
+          <li><strong>Your own key stays saved</strong>, so you can switch back to it.</li>
+        </ul>
+        <p>If the admin stops sharing it, new documents wait to be read until you choose another provider. Settings says so.</p>
+
+        <h3 id="faq-no-ai">Keeping a document away from AI</h3>
+        <p>Tick <strong>Text only, no AI</strong> next to the upload box, or press the lock on a document that's already here. To make it the normal way for
+          everything you add, including the watched folder and the API, turn on <strong>Settings › Documents without AI</strong>.</p>
+        <ul>
+          <li><strong>What still works:</strong> finding the document by any word in it, tags, the original file, export, and <em>Just search</em> on Ask AI.
+            Healthcare files, and CSV files whose columns were matched before, are still read into fields, because that needs no model.</li>
+          <li><strong>What you give up:</strong> nothing is filled in for you. Sender, date and amounts stay empty until you type them with <em>Fill in values</em>;
+            after that they count in Explore, Trends and due dates like any others. There is no summary, and questions aren't answered from it.</li>
+          <li><strong>Changing your mind:</strong> open the document and choose <em>Read with AI…</em> or <em>Allow AI…</em>. It asks first and names who would read it.</li>
+        </ul>
+        <div class="callout warn"><strong>Note</strong> The mark is about AI only. Webhooks and the digest still include the document; webhooks mark it with
+          <code>"no_ai": true</code>. What a model has already read can't be taken back.</div>
+      </article>
+
+      <!-- ================================================================ ADD DOCUMENTS -->
+      <article class="help-page" id="help-upload" hidden>
+        <h2 class="help-title">Uploading files</h2>
+        <p class="help-lead">Drop files or a whole folder anywhere on the page, or press <kbd>U</kbd>. Once they're sent you can close the page: reading carries on.</p>
+
+        <h3 id="faq-files">What you can upload</h3>
+        <table class="t help-table">
+          <tbody>
+            <tr><td>PDFs and photos</td><td>Digital or scanned PDFs; .jpg, .png, .webp</td></tr>
+            <tr><td>Text and tables</td><td>.txt, .md, .json; .csv, .tsv</td></tr>
+            <tr><td>Office</td><td>.xlsx/.xlsm, .docx/.docm, .pptx, Access .mdb/.accdb</td></tr>
+            <tr><td>Web pages and XML</td><td>.htm/.html, .xml</td></tr>
+            <tr><td>Healthcare</td><td>HL7, FHIR, C-CDA and X12 files</td></tr>
+          </tbody>
+        </table>
+        <p>Each file can be up to <strong>50 MB</strong>, unless whoever runs the server set another limit. Old Office formats (.xls, .doc, .ppt),
+          password-protected files and damaged files are refused with a message. Usually the fix is to open the file and save it in the newer format, or without the password.</p>
+
+        <h3 id="faq-pick">Picking a type and tags first</h3>
+        <p>Above the upload box you can pick the <strong>document type</strong> (or leave it on Auto-detect) and type tags in <em>Tag new uploads</em>.
+          Both apply to everything you drop next. See <a href="#help-types">Choosing a type</a>.</p>
+
+        <h3 id="faq-folders">Folders</h3>
+        <p>Drop a folder, or use <em>choose a folder</em>, and every file in it and its subfolders is read. The folders aren't kept: each file becomes a document
+          under its own name. To remember where a batch came from, type a tag first, such as the folder's name.</p>
+        <p>Hidden files and files of other types are skipped and counted on one line. A folder with 100 or more files asks first.</p>
+
+        <h3 id="faq-queue">The queue, and duplicates</h3>
+        <p>Every file is sent to the server straight away and kept there until it's read. Reading carries on if you close the page or the server restarts,
+          and the page shows what's still waiting when you come back.</p>
+        <p>A file that's already in your library (the same file, whatever its name) is skipped, with a link to your copy and a <em>read it anyway</em> button.
+          Dropping the same folder again only adds what's new.</p>
+
+        <h3 id="faq-waiting">When the AI is off or fails</h3>
+        <p>Nothing is lost. The file is saved with its text straight away, so you can open and search it, and it's marked <strong>Waiting for AI</strong>.
+          Every minute the library checks whether the model answers, and then reads the waiting documents, a few at a time.</p>
+        <ul>
+          <li><strong>The model can't be reached</strong> (LM Studio closed, computer asleep, no internet): tried again for as long as it takes.</li>
+          <li><strong>The model answered but the reading failed:</strong> tried again after 1, 5, 30, 120 and 360 minutes, then left for you.</li>
+          <li><strong>Something only you can fix</strong> (no provider chosen, a wrong key): tried again when you save your AI provider.</li>
+        </ul>
+        <p><em>Try now</em> above the library list, or <em>Read now</em> on a document, doesn't wait. The document says why it wasn't read. If you type its values yourself, it's left alone.</p>
+      </article>
+
+      <article class="help-page" id="help-scans" hidden>
+        <h2 class="help-title">Scans and photos</h2>
+        <p class="help-lead">A scan or photo has no text layer, so the model reads the page images, the way you would. That needs a model that can see images.</p>
+
+        <h3 id="faq-scan-how">How they're read</h3>
+        <ul>
+          <li><strong>A model that can see images:</strong> Claude, the GPT models, and vision models in LM Studio. A text-only model can't read scans.</li>
+          <li><strong>Text recognition (OCR)</strong> also runs on this server. It finds where each word sits, for the highlights on the page and for Ask AI.
+            It downloads about 5 MB of language data the first time, so it needs internet access once.</li>
+          <li><strong>Cost:</strong> images cost more to send than text, so a scan costs a little more than the same document as a digital PDF.</li>
+        </ul>
+
+        <h3 id="faq-scan-long">Long documents are read in parts</h3>
+        <p>A whole long document in one request tends to fail: the provider refuses it, or the answer is cut off. So a long scan is shown to the model a few
+          pages at a time, and a very long text a stretch at a time. The parts are put together:</p>
+        <ul>
+          <li><strong>Lists and table rows</strong> are joined in page order.</li>
+          <li><strong>Single values</strong> come from the first part that has them; totals and closing balances from the last.</li>
+          <li><strong>When parts disagree</strong> on a date, number or total, the document says which values were found and which was kept. That often means the file holds several documents: split it.</li>
+          <li><strong>When a part is too much,</strong> it's halved and tried again. <strong>When a part fails,</strong> the rest is kept and the document goes to Review, naming the missing pages.</li>
+        </ul>
+        <p>Two settings under <strong>Settings › Advanced › Reading documents</strong> fit this to your computer or budget:</p>
+        <table class="t help-table">
+          <thead><tr><th>Setting</th><th>Automatic</th><th>When to change it</th></tr></thead>
+          <tbody>
+            <tr><td>Pages of a scan to read</td><td>Every page with Claude and GPT; the first 4 with a local model</td><td>Choose <em>Every page</em> if your computer can take it, or a number to limit time or cost. Pages left out are named on the document; their text is still searchable.</td></tr>
+            <tr><td>Pages shown to the model at a time</td><td>8, or 4 for a local model</td><td>Lower it if a local model runs out of memory or skips rows on dense pages.</td></tr>
+          </tbody>
+        </table>
+        <p>Settings count from the next document. To apply them to one you have, use <em>Read again</em>.</p>
+
+        <h3 id="faq-scan-model">How accurate scans are</h3>
+        <p>The model matters a lot. A tilted, shadowed phone photo is far harder than text, and small models struggle. In a test with eight scans
+          (receipts photographed at an angle, a faded fuel receipt, scanned invoices, a bank statement and a pay stub):</p>
+        <ul>
+          <li><strong>Claude Haiku</strong> (cloud) got every key value right, in about 10 seconds a scan.</li>
+          <li><strong>A small local model</strong> (Gemma 4 E2B in LM Studio) took one to two minutes a scan and got 48 of 50 key values right, with the page's text
+            given as well. The two it missed were dates.</li>
+        </ul>
+        <div class="callout warn"><strong>Note</strong> With a small local model, check scans against the original before relying on them. Review flags catch many mistakes,
+          but not a wrong digit that still adds up. For scans that matter, a cloud model is much more reliable.</div>
+
+        <h3 id="faq-scan-text">Why a local model also gets the page's text</h3>
+        <p>Because the two fail in different ways. A small model looking at a page misreads digits, swaps day and month, or skips a row. OCR nearly always gets
+          the characters right but loses the layout. So the model gets both, and is told to take the characters from the text and the layout from the image.</p>
+        <ul>
+          <li><strong>What it changed in the test:</strong> 48 of 50 key values right instead of 46, and all 15 rows of a statement instead of 14. The text alone did worse than the image alone, so that isn't offered.</li>
+          <li><strong>What it costs:</strong> scans took 15 to 35% longer. OCR already ran for the highlights, so it isn't run twice.</li>
+          <li><strong>When it's left out:</strong> when OCR found almost no words or was unsure of them (handwriting, a very poor scan).</li>
+          <li><strong>Language:</strong> OCR reads English by default. Whoever runs the server can add languages (<code>OCR_LANG</code>).</li>
+          <li><strong>Claude and GPT get the image alone.</strong> They read it well by themselves.</li>
+        </ul>
+        <p>Change it under <strong>Settings › Advanced › Reading documents</strong>: Automatic, Always or Never. A document's note says how it was read,
+          for example “read via vision, with its OCR text”. It's eight scans, not a proof: if a kind of document reads worse for you, turn it off and compare.</p>
+
+        <h3 id="faq-scan-tips">Getting the best result</h3>
+        <ul>
+          <li><strong>Flat and straight on.</strong> Hold the camera square above the page. A scanner app that crops and straightens helps.</li>
+          <li><strong>Even light.</strong> No shadow across the page, no glare on glossy paper.</li>
+          <li><strong>The whole page, sharp.</strong> Every edge in the frame. For a scanner, 200–300 dpi is plenty.</li>
+          <li><strong>One document per file.</strong> A stack of different letters in one PDF is read as one document.</li>
+          <li><strong>Get the digital version when there is one.</strong> A downloaded PDF, or better a CSV, beats a photo of a printout.</li>
+        </ul>
+      </article>
+
+      <article class="help-page" id="help-tables" hidden>
+        <h2 class="help-title">CSV and spreadsheets</h2>
+        <p class="help-lead">A CSV table can be copied cell by cell instead of written out by the model. That's much faster, and free after the first file.</p>
+
+        <h3 id="faq-csv-how">How CSV files are read</h3>
+        <p>When a .csv or .tsv is a real table and its type has a table field, the model doesn't read the rows at all:</p>
+        <ol class="help-steps">
+          <li><strong>Once per layout,</strong> the model sees the column names, a few sample values and the type's fields, and says which column goes to which field. One small, quick answer.</li>
+          <li><strong>The rows are copied</strong> cell by cell, converted to each field's kind. Columns with the same value on every row can fill the document's own fields.</li>
+          <li><strong>The matching is saved.</strong> Every later file with the same columns, read as that type, needs no AI. With Auto-detect, a known layout is recognised at once.</li>
+        </ol>
+        <p>Open such a document to see its <strong>Table</strong> view: the rows as they are in the file, with the field each column went to.</p>
+
+        <h3 id="faq-csv-need">What a CSV needs</h3>
+        <ul>
+          <li><strong>A type with a table field.</strong> Statement, Invoice and Receipt have one, and so does any type of yours with a table. Generic doesn't.</li>
+          <li><strong>One header row</strong> naming the columns. Title lines above it are fine.</li>
+          <li><strong>One record per file.</strong> A CSV is one document. Split a file that mixes many invoices or events.</li>
+          <li><strong>UTF-8 text.</strong> In Excel, use <em>Save As › CSV UTF-8</em>.</li>
+        </ul>
+
+        <h3 id="faq-csv-fix">Fixing a column that went to the wrong field</h3>
+        <p>In the Table view, choose <strong>Change matching</strong>, pick the right field under each column, and <strong>Save and read again</strong>.
+          Your matching is used for every later file with the same columns, and needs no AI.</p>
+        <p>Two columns can feed one field, such as Debit and Credit for one amount: use the <em>sign flipped</em> choice for the money-out column.
+          <strong>Match again with AI</strong> drops the saved matching and asks the model once more, which is worth doing after you add fields to the type.</p>
+
+        <h3 id="faq-csv-empty">Values left empty</h3>
+        <p>A cell that doesn't fit its field's kind is left empty instead of guessed: "DQ" in a whole-number column, "n/a" in a date column. You get one
+          warning per column, such as "could not be read as whole numbers", with examples. If those values matter, change the field to <strong>text</strong> and read the file again.</p>
+        <p>Dates like 05/04/2026 are worked out from the whole column: a 13/04 elsewhere means day first. If every date could be read either way, they're kept as printed and flagged.</p>
+
+        <h3 id="faq-excel">Excel files</h3>
+        <p>Excel files (.xlsx) are turned into text and read by the model like any document. That's fine for a form-like sheet or a short table.
+          For a long table, <strong>save the sheet as CSV UTF-8</strong> so it's read as a table instead.</p>
+      </article>
+
+      <article class="help-page" id="help-auto" hidden>
+        <h2 class="help-title">Adding documents automatically</h2>
+        <p class="help-lead">Documents can arrive without opening the page: from a folder on the server, or from a script. Both are under
+          <strong>Settings › Adding documents automatically</strong>.</p>
+
+        <h3 id="faq-inbox">The watched folder</h3>
+        <p>Every account has a folder in the server's data folder: <code>inbox/&lt;your username&gt;/</code>. A file put there is read into your library within a minute,
+          with its type detected, as if you had dropped it on the page. Point a scanner that saves to a folder, or a synced folder, at it.</p>
+        <ul>
+          <li><strong>Subfolders become tags.</strong> A file in <code>inbox/you/Taxes 2026/</code> gets the tag "Taxes 2026".</li>
+          <li><strong>A file is taken once it stops changing,</strong> and the same file is never read twice.</li>
+          <li><strong>Taken files move to <code>_done</code>.</strong> Files that can't be read move to <code>_failed</code>, with the reason in a text file beside them.</li>
+          <li><strong>If the AI is off,</strong> files are still taken and saved, and <a href="#faq-waiting">read later</a>.</li>
+        </ul>
+        <p>Whoever runs the server can move the folder (<code>INBOX_DIR</code>) or turn it off (<code>INBOX=off</code>).</p>
+
+        <h3 id="faq-tokens-api">API tokens</h3>
+        <p>A token lets a script send files to your library without your password:</p>
+        <pre class="help-code">curl -H "Authorization: Bearer dl_…" --data-binary @scan.pdf ".../api/jobs?filename=scan.pdf&amp;duplicates=skip"</pre>
+        <ul>
+          <li>A token made for <em>adding documents only</em> can do nothing else, so that's all a leaked one gives away.</li>
+          <li>No token can change your password, your AI key, webhooks or other tokens.</li>
+          <li>It's shown once when you make it. Revoke it any time.</li>
+        </ul>
+
+        <h3 id="faq-auto-rules">Rules both share</h3>
+        <p>Documents added either way wait in the same queue as uploads and count toward the same hourly number of readings. <strong>Settings › Documents without AI</strong>
+          covers both. A script can also choose for each file with <code>&amp;ai=off</code> or <code>&amp;ai=on</code>.</p>
+      </article>
+
+      <!-- ================================================================ DOCUMENT TYPES -->
+      <article class="help-page" id="help-types" hidden>
+        <h2 class="help-title">Choosing a type</h2>
+        <p class="help-lead">A document type is the list of fields to read from a kind of document. Nothing is final: you can change a document's type at any time.</p>
+
+        <h3 id="faq-type-what">Built-in types</h3>
+        <ul>
+          <li><strong>Invoice</strong>, <strong>Receipt</strong>, <strong>Statement</strong> (bank, card, utility), <strong>Contract / Agreement</strong>, <strong>Resume / CV</strong>.</li>
+          <li><strong>Generic document</strong>: the catch-all for letters, notices, forms and reports.</li>
+        </ul>
+        <p>You can add your own on the <strong>Document types</strong> tab. Your types are private to you.</p>
+
+        <h3 id="faq-pick-type">Which to pick when uploading</h3>
+        <table class="t help-table">
+          <thead><tr><th>You're uploading</th><th>Pick</th></tr></thead>
+          <tbody>
+            <tr><td>A mixed pile</td><td><strong>Auto-detect.</strong> The model looks at the start of each file and picks the best fit. One short extra step per file.</td></tr>
+            <tr><td>A batch of one kind</td><td><strong>That type.</strong> Every file skips detection, and nothing is detected wrongly.</td></tr>
+            <tr><td>A one-off of an unusual kind</td><td><strong>Auto-detect.</strong> It uses Generic if nothing fits.</td></tr>
+            <tr><td>Many of a kind you'll compare or chart</td><td><strong>A type of your own.</strong> See <a href="#help-own-type">Making your own type</a>.</td></tr>
+          </tbody>
+        </table>
+
+        <h3 id="faq-generic">When Generic fits, and when it doesn't</h3>
+        <p><strong>Generic</strong> takes anything: a title, a summary, people and organizations, dates, amounts, key/value pairs. That makes it a good default
+          for one-off documents you mainly want searchable.</p>
+        <p>It's a poor fit for <strong>many documents of one kind</strong>. Its broad fields don't line up from one document to the next, so you can't chart or
+          compare them. It also makes the model write a lot, and it can't copy CSV rows. For a recurring kind, a type of its own is faster, cheaper and far more useful.</p>
+
+        <h3 id="faq-change-type">Changing a document's type</h3>
+        <p>Open the document and use <strong>Document type</strong> under its title. Pick another type and choose <strong>Change type</strong>, or keep it and choose
+          <strong>Read again</strong>. The original file is read again in place, keeping the same tags and history. It costs as much as the first reading.</p>
+
+        <h3 id="faq-detect-off">Auto-detect picks the wrong type</h3>
+        <p>Auto-detect scores each type by its <strong>name, description and keywords</strong>. Give a type one sentence saying what these documents are and who sends them,
+          and a few words printed on them.</p>
+        <p>When two types are alike (the built-in Invoice and an invoice type of your own), neither wins clearly and documents are flagged as unsure.
+          Open the one you don't want picked and untick <strong>Auto-detect may pick this type</strong>. You can still choose it by hand. This works on built-in types too.</p>
+      </article>
+
+      <article class="help-page" id="help-own-type" hidden>
+        <h2 class="help-title">Making your own type</h2>
+        <p class="help-lead">Make one when you'll have more than a handful of documents of one kind: pay stubs, utility bills, lab results, inspection reports.
+          You get exactly the fields you want, they line up across documents, and each document reads faster.</p>
+
+        <h3 id="faq-own-type">Three ways to start</h3>
+        <p>On the <strong>Document types</strong> tab:</p>
+        <ul>
+          <li><strong>Suggest with AI:</strong> give it a sample document, a description, or both. It proposes the fields for you to review.</li>
+          <li><strong>New type:</strong> build it field by field: text, number, whole number, date, yes/no, list, table, group.</li>
+          <li><strong>Clone</strong> a built-in type and trim or extend it.</li>
+        </ul>
+        <p>Under <strong>Dashboard &amp; trends</strong> in the builder, say which fields are the sender, date and total. The type then joins Home and the money views
+          in Trends. Explore and Trends › Any data work with every field either way.</p>
+
+        <h3 id="faq-lean">How many fields, and what "required" does</h3>
+        <p><strong>Only the fields you'll use.</strong> The model fills in every field for every document, so 40 fields cost more and take longer than 10, even when
+          most come back empty. A <em>table</em> field costs the most, because every row is written out.</p>
+        <p><strong>Required</strong> doesn't make the model try harder. It means "send the document to Review if this is missing". Mark only what every document of
+          that kind really has. Too many required fields and good documents end up in Review.</p>
+        <div class="callout tip"><strong>Tip</strong> Each field's description is shown to the model. A short, specific one, such as "Closing balance at the end of the period", helps it pick the right value.</div>
+
+        <h3 id="faq-try-type">Checking a type before you use it</h3>
+        <p>The box at the top of the builder says <strong>how the type stands</strong> as you edit: what won't work (⚠, such as a bill without a total), what could be
+          better, and once documents have been read with it, which required fields are often missing, which are never filled, and which labels keep turning up and deserve a field.</p>
+        <p><strong>Try it on a document</strong> reads one document with the type exactly as it stands, unsaved changes included, and shows what came out. It costs
+          one reading and saves nothing: the quickest way to find out whether a description needs sharpening.</p>
+
+        <h3 id="faq-suggest-quality">How good suggested types are</h3>
+        <p>As good as the model that makes them. A large model usually gives a type you can save as it is. A small local model's answer is treated as a draft and repaired,
+          and <strong>every repair is listed</strong> at the top of the builder:</p>
+        <ul>
+          <li>Names that say nothing ("date" three times) are made from each field's description, such as <code>date_payment_due</code>.</li>
+          <li>The wrong kind is corrected: a lease isn't a bill to pay, a pay stub isn't an account statement.</li>
+          <li>Dashboard parts filled with whatever was nearest are cleared; ones left out are found by name.</li>
+          <li>What the kind needs is added: a currency, and for a statement, the amounts, period and balances the <a href="#faq-statement-checks">missing-transaction checks</a> use.</li>
+          <li>"Required" on nearly everything is cut back to the sender, date and total.</li>
+        </ul>
+        <p>An answer that describes documents in general rather than yours is marked <strong>generic</strong>. Try again with a description in your own words,
+          or with a stronger model for this one step.</p>
+
+        <h3 id="faq-auto-upload">Saving and reading the sample in one go</h3>
+        <p>When you give Suggest with AI a sample, you can tick <strong>Automatically upload this doc to the library</strong>. The type is saved as the AI made it and the sample
+          is read with it, on the server, even if you close the page.</p>
+        <p>The trade-off: you don't see the fields first, so a badly named field or a wrong mapping goes in as is. Fix it on the Document types tab afterwards.
+          A suggestion that looks generic is never saved this way. Designing the type and reading the document are two separate readings.</p>
+        <p>If the sample is already in your library, it's read again under the new type instead of added twice. A document you corrected by hand is left alone.</p>
+      </article>
+
+      <article class="help-page" id="help-type-edit" hidden>
+        <h2 class="help-title">Changing a type</h2>
+        <p class="help-lead">When you save a type, everything that can follow without the model follows at once. The rest waits for you to read documents again.</p>
+
+        <h3 id="faq-type-edit">What updates at once</h3>
+        <ul>
+          <li><strong>A renamed field</strong> takes its values along, on every document of that type, with highlights and hand corrections.</li>
+          <li><strong>A changed mapping or kind</strong> (which field is the sender, the total, the due date) is applied to every document.</li>
+          <li><strong>A label made into a field</strong> is filled from the values already read.</li>
+          <li><strong>A field whose kind changed</strong> has its values converted where that can only mean one thing ("$1,234.50" → 1234.5). The rest are flagged.</li>
+          <li><strong>The checks run again.</strong> A field you made required that is missing sends those documents to Review.</li>
+        </ul>
+
+        <h3 id="faq-type-reread">What needs a new reading</h3>
+        <p>New fields, changed descriptions and instructions need the model. The Document types tab shows how many documents were read with an older version of the type,
+          and <em>Read those again</em> queues them all, one reading each. Documents you corrected by hand are left alone unless you say so.</p>
+
+        <h3 id="faq-type-builtin">Built-in types</h3>
+        <p>Built-in types can't be edited. <strong>Clone</strong> one to make your own version, then untick <em>Auto-detect may pick this type</em> on the one you don't want,
+          or auto-detect wavers between the two.</p>
+
+        <h3 id="faq-type-delete">Deleting a type</h3>
+        <p>You're told how many documents use it first. If you go ahead, they keep what was read and their files, but can't be edited or explored by field until you
+          give them another type. It's usually better to change their type first, or to reshape the type you have.</p>
+      </article>
+
+      <!-- ================================================================ CHECK AND CORRECT -->
+      <article class="help-page" id="help-review" hidden>
+        <h2 class="help-title">Review and checks</h2>
+        <p class="help-lead">Every reading is checked. Documents with something to look at collect on the <strong>Review</strong> tab, with the reason.</p>
+
+        <h3 id="faq-review">Why a document is flagged</h3>
+        <ul>
+          <li><strong>Unsure type:</strong> detection was less than 80% sure. The likely alternative is pre-selected.</li>
+          <li><strong>Required values missing or invalid.</strong> Generic has no required values, so it's never flagged for something it doesn't contain.</li>
+          <li><strong>The numbers don't add up:</strong> line items, subtotal and total on invoices and receipts.</li>
+          <li><strong>Transactions may be missing:</strong> on a statement, the balances don't follow from the rows. See below.</li>
+        </ul>
+
+        <h3 id="faq-review-flow">Working through Review</h3>
+        <p>Fix a document, or choose <em>Looks right</em>. With several to check, choose <strong>Start review</strong>: one document at a time, its page on the left and
+          the reason on the right.</p>
+        <table class="t help-table">
+          <tbody>
+            <tr><td><kbd>A</kbd></td><td>Looks right, go to the next one</td></tr>
+            <tr><td><kbd>J</kbd> / <kbd>K</kbd></td><td>Skip forward / back</td></tr>
+            <tr><td><kbd>Esc</kbd></td><td>Stop</td></tr>
+          </tbody>
+        </table>
+        <p><em>Open &amp; fix</em> opens the document to change a value or its type.</p>
+
+        <h3 id="faq-statement-checks">How statements are checked for missing transactions</h3>
+        <p>A model asked for 150 rows sometimes skips a stretch, and what it did read still looks fine. The statement's own balances give that away, so they're checked to the cent:</p>
+        <ul>
+          <li><strong>Running balance:</strong> each row's balance must follow from the row before. A jump is reported at the row where it happens.</li>
+          <li><strong>Opening to closing:</strong> the opening balance plus every row must give the closing balance.</li>
+          <li><strong>The statement's own totals</strong> ("total deposits"), when there's no opening balance.</li>
+        </ul>
+        <p>This works for the built-in Statement and any type of yours whose kind is <em>Account statement</em>. Card statements and newest-first statements are understood.
+          Nothing is claimed when a statement doesn't print what a check needs.</p>
+        <ul>
+          <li><strong>Several accounts on one statement:</strong> when the rows follow on without a gap but between other balances, that's noted (ℹ) and not flagged.</li>
+          <li><strong>A second reading:</strong> when a statement of your own type loses rows and has several pages, it's read once more a few pages at a time, and the reading
+            missing less is kept. Add <code>"chunk": false</code> to the type's JSON to turn this off, or <code>"chunk": {"array": "transactions", "max_chars": 4500}</code> to always read it in windows.</li>
+        </ul>
+
+        <h3 id="faq-highlight">Highlights on the page</h3>
+        <p>For PDFs and photos, click a value to see where it was found. "Found on the page" means the value is there, not that it's the right one. Scans use OCR to find
+          the words, so now and then a right value isn't highlighted. Text, spreadsheet, web and CSV files have no page to highlight.</p>
+
+        <h3 id="faq-edit">Correcting values by hand</h3>
+        <p>Use <strong>Edit</strong> in the document, as a form or as JSON. Your changes are checked like a reading, every save is logged, and
+          <em>Put back the original reading</em> restores what was first read. Reading the document again replaces your corrections; you're asked first.</p>
+      </article>
+
+      <!-- ================================================================ FIND ANSWERS -->
+      <article class="help-page" id="help-search" hidden>
+        <h2 class="help-title">Search</h2>
+        <p class="help-lead">Search looks at every word of every document. No AI is used, so it's instant, free, and covers documents you keep away from AI.</p>
+
+        <h3 id="faq-keys">Search from anywhere</h3>
+        <p>Press <kbd>Ctrl</kbd> <kbd>K</kbd> (<kbd>⌘</kbd> <kbd>K</kbd> on a Mac), or click the search box at the top. It finds documents by name, tags and any word in them,
+          and the app's pages and actions. <kbd>Enter</kbd> opens the highlighted one; the first line asks your words as a question on Ask AI.
+          See all <a href="#help-keys">keyboard shortcuts</a>.</p>
+
+        <h3 id="faq-search">Searching the Library</h3>
+        <p>The search box in the Library looks in names, tags, the values read, and the full text.</p>
+        <ul>
+          <li>Every word has to be there. The start of a word is enough: <em>insur</em> finds <em>insurance</em>.</li>
+          <li>Put quotes around words that belong together: <code>"early termination"</code>.</li>
+          <li>Amounts are found with or without the comma: <code>2375</code> finds <em>2,375.00</em>.</li>
+        </ul>
+        <p>When words were found in the text, the row shows the line and its page. A click opens the document there with the word boxed.</p>
+        <div class="callout tip"><strong>Tip</strong> To ask a question in your own words instead, use <a href="#help-ask">Ask AI</a>.</div>
+      </article>
+
+      <article class="help-page" id="help-ask" hidden>
+        <h2 class="help-title">Ask AI</h2>
+        <p class="help-lead">Ask AI answers questions about what your documents <em>say</em>: "What does my lease say about pets?", "Which policy covers water damage?".
+          Every answer quotes its sources, and every quote is checked.</p>
+
+        <h3 id="faq-rag">How an answer is made</h3>
+        <ol class="help-steps">
+          <li><strong>Find.</strong> Your question is matched against the text of every document, in short passages. Passages sharing rare words with the question rank first.</li>
+          <li><strong>Answer.</strong> The best passages (up to 8) go to your model with the question. It must answer from them only, and mark each statement with its source and a short quote.</li>
+          <li><strong>Check.</strong> Every quote is looked up in its passage. Only quotes that are really there are shown; the answer says if any were left out.</li>
+        </ol>
+        <p>Click a number in the answer to jump to its source. <em>Open page …</em> opens the document with the quoted words boxed. Each document in the Library
+          also has an <em>Ask about this document…</em> box.</p>
+
+        <h3 id="faq-rag-vs-ask">Ask AI, or Explore and Trends?</h3>
+        <table class="t help-table">
+          <thead><tr><th></th><th>Ask AI</th><th>Explore and Trends</th></tr></thead>
+          <tbody>
+            <tr><td>Answers from</td><td>The words in the documents</td><td>The fields read off every document</td></tr>
+            <tr><td>Good for</td><td>What does it say, which one, who, why</td><td>How much, how many, per month, top 10</td></tr>
+            <tr><td>The model sees</td><td>A few matching passages</td><td>Only your type and field names</td></tr>
+          </tbody>
+        </table>
+        <p>A question about totals or change over time is pointed at Explore or Trends, because a few passages can't add up every document reliably.
+          You can still choose <em>Answer from the text anyway</em>.</p>
+
+        <h3 id="faq-rag-privacy">What is sent, and where</h3>
+        <p>Only the matching passages (usually a few thousand characters) and your question, to your AI provider. Ask AI shows which one, and each answer says how much was sent.</p>
+        <ul>
+          <li><strong>LM Studio:</strong> allowed unless you choose <em>Stop sending passages</em>.</li>
+          <li><strong>OpenAI or Anthropic:</strong> you're asked once, before the first question. The <a href="#faq-shared-ai">shared connection</a> is asked about on its own.</li>
+          <li><strong>Just search</strong> never uses AI: it lists the matching passages for free.</li>
+        </ul>
+        <p>Documents <a href="#faq-no-ai">kept away from AI</a> are never sent. If any match, the answer says how many, and <em>Just search</em> shows them.</p>
+
+        <h3 id="faq-ask-each">Questions about many documents</h3>
+        <p>A normal answer reads the 8 best passages, at most 3 from one document. A question like "what do all my leases say about pets?" would see only a few of them.
+          When more documents match than the answer used, a button offers to <strong>ask each</strong> of them.</p>
+        <p>Each document is asked on its own, its quotes are checked, and one more call puts the answers together. Below it is each document's own answer.</p>
+        <div class="callout warn"><strong>Cost</strong> One reading per document (up to 20, the best matches), plus one. With a local model that can take minutes.
+          For totals and counts across documents, Explore is better: it adds up exactly, with no model.</div>
+
+        <h3 id="faq-rag-cost">What a question costs</h3>
+        <ul>
+          <li><strong>A question:</strong> one model call reading a few thousand characters. Less than reading a document. A question that matches nothing costs nothing.</li>
+          <li><strong>Search by meaning</strong>, if on: a small extra call per question, plus one pass over your documents to prepare them.</li>
+          <li><strong>Ask each:</strong> one call per document, plus one.</li>
+        </ul>
+        <p>Questions wait in the same queue as uploads, go ahead of them, and count toward the hourly limit.</p>
+
+        <h3 id="faq-rag-search-meaning">Search by meaning</h3>
+        <p>An optional second way of matching, with an <em>embedding model</em> that describes what each passage is about. A question can then find passages worded
+          differently: "pets" finds "no animals may be kept". Passages sharing your words still count.</p>
+        <p>In LM Studio, load an embedding model (such as nomic-embed-text) and pick it on Ask AI; with OpenAI, text-embedding-3-small is offered. Anthropic has no embedding model.
+          After turning it on, press <em>Prepare the rest</em> once. New documents are then prepared by themselves, without holding up uploads or questions.</p>
+
+        <h3 id="faq-rag-index">Which documents can be searched</h3>
+        <p>Every document's text is kept when it's read: a PDF's text, Office, web and text files, a CSV's rows, and the OCR words of scans. Documents added before
+          this existed need it done once: use <em>Index … older documents</em> on Ask AI. It uses no AI.</p>
+      </article>
+
+      <!-- ================================================================ REPORTS AND CHARTS -->
+      <article class="help-page" id="help-home-board" hidden>
+        <h2 class="help-title">Home</h2>
+        <p class="help-lead">Home is a board of widgets made from your documents: ideas to try, what's due, what changed, and the reports you pin.</p>
+
+        <h3 id="faq-ideas">Things to try</h3>
+        <p>Ideas made from your own documents, each with a peek at its answer: a ranking, a comparison, a chart by month, or a question. The button opens Explore,
+          Trends or Ask AI already set up.</p>
+        <ul>
+          <li><strong>No AI is used to choose them.</strong> The library runs each possible idea and keeps those with something to show: a chart needs at least three months, a ranking at least three names.</li>
+          <li><strong>Money is never added up across currencies.</strong> An idea keeps to the main one and says what it left out.</li>
+          <li><strong>Questions</strong> are suggested from the kind of document, and use your model only when you press <strong>Ask</strong>.</li>
+          <li><strong>✕</strong> hides an idea; <em>Show hidden ideas again</em> brings them back.</li>
+        </ul>
+
+        <h3 id="faq-board">Changing the board</h3>
+        <p><em>Customize › Add a widget</em> adds counts (<em>At a glance</em>, <em>Documents over time</em>, <em>By document type</em>, <em>Who sends you documents</em>, <em>This week</em>),
+          a number you follow, or a saved report or trend. <em>Customize › Reset to default</em> starts over. The tag chips above the board narrow every number to those documents.</p>
+
+        <h3 id="faq-insights">Insights</h3>
+        <p>Insights appear on Home, under the bell, and in the digest. They're found by rules from what was read, with no AI, so they're exact and instant. Dismiss one and it stays hidden.</p>
+        <ul>
+          <li><strong>A price that changed:</strong> a regular bill or charge that was the same at least three times, then moved by 3% or more ("Fernway Fiber went up: $65.00 → $69.99").</li>
+          <li><strong>Bills that look paid,</strong> and bills <strong>paid twice</strong> within ten days.</li>
+          <li><strong>Overdue</strong> bills, <strong>late</strong> or <strong>missing</strong> documents in a series, <strong>unusual</strong> numbers, <strong>duplicates</strong>,
+            a <strong>new sender</strong>, and a month's <strong>spending</strong> far from the usual.</li>
+        </ul>
+
+        <h3 id="faq-reconcile">How a bill is known to be paid</h3>
+        <p>The library looks for the payment on your statements: a transaction for exactly the same amount and currency, at a time a payment would fall, where the payee names
+          the sender or nothing else in that time has that amount.</p>
+        <ul>
+          <li>A bill with a payment gets <em>Mark paid</em>, with a link to the statement. Nothing is marked paid without you.</li>
+          <li>A bill whose payment names its sender is no longer called overdue. One matched by amount alone still is.</li>
+          <li>Money coming in for exactly an invoice's amount counts too: an invoice you sent being paid.</li>
+        </ul>
+        <p>It only finds what's uploaded. Payments in another currency, part payments, and one payment for several bills aren't matched.</p>
+      </article>
+
+      <article class="help-page" id="help-explore" hidden>
+        <h2 class="help-title">Explore</h2>
+        <p class="help-lead">Explore answers <em>what's in here?</em>: what each field holds, totals per group, rankings, two numbers side by side.
+          It works on what was read, with no AI, so every number is exact. For change over time, use <a href="#help-trends">Trends</a>.</p>
+
+        <h3 id="faq-rows">Documents, or rows of a table</h3>
+        <p>A document can hold a table: transactions, items, lifters on a results sheet. <strong>One row per document</strong> looks at the documents themselves.
+          <strong>Row of …</strong> looks at every row of that table across all documents, as one long list. The document's own fields come along, under <em>The document it is on</em>.</p>
+
+        <h3 id="faq-explore">Views</h3>
+        <ul>
+          <li><strong>Overview:</strong> a card for every field showing what it holds. Click a value or bar to filter to it.</li>
+          <li><strong>Report:</strong> the rows, with columns you choose. Or <em>Group by</em> a field to count and total each group: sum, average, median, lowest, highest, distinct.</li>
+          <li><strong>Cross-table:</strong> group by one field and <em>Split by</em> another. Darker cells are bigger. Up to 12 columns, the rest as <em>Other</em>. Click a cell to see its rows.</li>
+          <li><strong>Charts:</strong> a grouped report as bars, or two number columns as a scatter plot.</li>
+        </ul>
+
+        <h3 id="faq-overview">Reading the Overview cards</h3>
+        <ul>
+          <li><strong>Typical</strong> is the median: half the values below, half above. A few extreme values can't drag it around the way they drag the average. <em>Middle half</em> is where the central 50% sit.</li>
+          <li><strong>Far-out values</strong> (at most 2%, often typos in the source) are left out of the bars so the rest stays readable. They're still counted everywhere else.</li>
+          <li><strong>"85% filled"</strong> is how many rows have a value. A low number means documents rarely contain it.</li>
+          <li><strong>On table rows,</strong> the document's own fields are counted once per document, not once per row.</li>
+        </ul>
+        <p>The links on each card build a report: <em>Group by this</em>, <em>Count by month</em>, <em>Rank by this</em> and <em>Plot against…</em>.</p>
+
+        <h3 id="faq-explore-how">A good way to work</h3>
+        <ol class="help-steps">
+          <li><strong>Start with the Overview</strong> to see what's in the data before you build anything.</li>
+          <li><strong>Switch to table rows</strong> with <em>Explore the …</em> if the type has a table.</li>
+          <li><strong>Narrow by clicking.</strong> Each click adds a filter chip; ✕ removes it.</li>
+          <li><strong>Then summarize:</strong> group, split, rank or plot.</li>
+          <li><strong>Keep what's useful:</strong> save the report, pin it to Home, or export it.</li>
+        </ol>
+        <p>Explore can only be as good as a type's fields. See <a href="#faq-field-missing">I can't total or chart a field</a>.</p>
+
+        <h3 id="faq-ask">The Ask bar</h3>
+        <p>Explore and Trends both have an <strong>Ask</strong> bar. Type a question, such as "How much did I spend per payee this year?", and the model turns it into a report.
+          It never answers the question itself.</p>
+        <ul>
+          <li><strong>The model sees</strong> your type names, fields and tag names. Never the documents or their values.</li>
+          <li><strong>Every number is computed</strong> from your data, as if you'd built the report by hand.</li>
+          <li><strong><em>Read as</em></strong> says how your question was understood, and <em>Adjusted</em> lists what was fixed.</li>
+          <li><strong>Cost:</strong> one short model call per question.</li>
+        </ul>
+        <div class="callout tip"><strong>Tip</strong> If it misreads you, name the field or type as it appears in the lists: "average <em>Total kg</em> per year in <em>Results</em>".</div>
+
+        <h3 id="faq-save-reports">Saving, pinning and exporting</h3>
+        <p><strong>Save…</strong> keeps a report or trend under a name, for your account only. <strong>Pin to Dashboard</strong> adds it to Home as a widget that stays up to date.
+          The widget's <em>Open in Explore</em> or <em>Open in Trends</em> link takes you back to change it. Explore results download as Excel or CSV; trends as CSV.</p>
+      </article>
+
+      <article class="help-page" id="help-trends" hidden>
+        <h2 class="help-title">Trends</h2>
+        <p class="help-lead">Trends answers <em>how does it change over time?</em>: counts and totals per day, week, month, quarter or year, as charts.
+          It takes the same data and filters as Explore. Click a period to see its rows in Explore.</p>
+
+        <h3 id="faq-trends">Building a trend</h3>
+        <p><strong>Trends › Any data</strong> works for any type, your own included.</p>
+        <table class="t help-table">
+          <tbody>
+            <tr><td>The data</td><td>A type, and whether a row is a document or a table row. Explore's filters narrow it.</td></tr>
+            <tr><td>Place each row by</td><td>Which date puts a row in time: a transaction's date, an invoice's issue date.</td></tr>
+            <tr><td>Per</td><td>Day to year. <em>Automatic</em> picks from how long the data spans and how often it appears, up to months. Choose Quarter or Year to close gaps in rare data.</td></tr>
+            <tr><td>Range</td><td>Everything, the latest 6 to 60 periods, or two dates. "Latest" counts back from your newest data, not from today.</td></tr>
+            <tr><td>Measure</td><td>Up to four, each in its own chart. <strong>Total</strong> adds up each period. <strong>Average</strong> is the typical row in it, the one for things that don't add up, like prices.</td></tr>
+            <tr><td>Split into lines</td><td>By a category. The four most common get a line each; the rest are a grey "Other".</td></tr>
+            <tr><td>Show</td><td>The value per period, a running total, or the change from the period before.</td></tr>
+          </tbody>
+        </table>
+        <p>Each chart has a <em>Table</em> button with the numbers, and <em>CSV</em> downloads every period.</p>
+
+        <h3 id="faq-trend-summary">The line above each chart</h3>
+        <ul>
+          <li><strong>Latest:</strong> the most recent period, compared with the one before and, for weeks to quarters, a year earlier. "(so far)" means the period isn't over.</li>
+          <li><strong>Highest, lowest, average:</strong> across the periods shown. For money going out, it says <em>most</em> and <em>least</em>.</li>
+          <li><strong>Rising or falling by about … a year:</strong> from a straight line through the values, stated only when they follow it well. Otherwise <em>No steady direction</em>.</li>
+        </ul>
+
+        <h3 id="faq-money-views">Money views</h3>
+        <p>The <strong>Statements, Receipts and Invoices</strong> views are ready-made: money in and out, balances, recurring payments, merchants, unpaid bills. They follow the
+          window, currency and tag row above them. <strong>Compare tags</strong> puts two tags, such as two bank accounts, side by side.</p>
+      </article>
+
+      <!-- ================================================================ ORGANIZE AND SHARE -->
+      <article class="help-page" id="help-organize" hidden>
+        <h2 class="help-title">Tags, summaries and export</h2>
+        <p class="help-lead">Ways to group your documents, get a short version of each, and take your data elsewhere.</p>
+
+        <h3 id="faq-tags">Tags</h3>
+        <p>Tags are your own labels: "Checking", "Taxes 2026", "Club meets". Add them at upload (<em>Tag new uploads</em>), on a document, or on many at once from the Library list.
+          The tag chips above Home and Trends' money views narrow every number to those documents; one tag per bank account is a common use. Explore and Trends › Any data have their own tag filter.</p>
+
+        <h3 id="faq-summaries">AI summaries</h3>
+        <p>A summary is a headline, a few sentences, key points, things to do and things worth noticing. Each one is a model call that reads the document again.</p>
+        <p>Ask for one on any document, on many at once from the Library, or for new uploads under <strong>Settings › Automatic AI summaries</strong>, per type.
+          For types you upload in bulk, automatic summaries are usually not worth it.</p>
+
+        <h3 id="faq-export">Getting your data out</h3>
+        <ul>
+          <li><strong>Export to Excel</strong> in the Library: what's shown or selected, with an overview, one sheet per type and one per table.</li>
+          <li><strong>Explore</strong> results to Excel or CSV; <strong>trends</strong> to CSV.</li>
+          <li><strong>Each document:</strong> <em>Download JSON</em> and its <em>Original</em> file.</li>
+        </ul>
+        <p>There is no export of a whole library as one file yet.</p>
+      </article>
+
+      <article class="help-page" id="help-outbound" hidden>
+        <h2 class="help-title">Webhooks, digest and alerts</h2>
+        <p class="help-lead">Send documents to other apps as they're read, and get a regular summary or urgent alerts. All of this leaves the server, so only send it where you trust.</p>
+
+        <h3 id="faq-webhooks">Webhooks</h3>
+        <p>Under <strong>Settings › Webhooks</strong>, paste the address another app gives you: a Zapier "Catch Hook", a Make "Custom webhook", an n8n "Webhook" node.
+          Each document is then sent there as JSON when it's saved: name, type, tags, review status, key values and everything read. Choose <em>every document read</em>,
+          <em>documents flagged for review</em>, or both.</p>
+        <ul>
+          <li><strong>It's your data leaving the library,</strong> including documents kept away from AI (marked <code>"no_ai": true</code>). Up to five addresses per account.</li>
+          <li><strong>Signed:</strong> every delivery carries <code>X-Library-Signature: sha256=…</code>, an HMAC-SHA256 of <code>&lt;X-Library-Timestamp&gt;.&lt;body&gt;</code> with the secret shown when you add the address.</li>
+          <li><strong>Retried</strong> twice (after 10 seconds and a minute) if the endpoint is down. Not retried after a 4xx. The last result shows next to the address; <em>Send a test</em> sends a sample.</li>
+          <li><strong>Very large documents</strong> are sent without what was read, with a note to fetch it through the API.</li>
+          <li>Addresses on a private network can only be added by an admin.</li>
+        </ul>
+
+        <h3 id="faq-digest">The digest</h3>
+        <p>Under <strong>Settings › Digest and alerts</strong>: a summary every day or every week, at a time you choose. It covers new documents, what's coming up,
+          insights, money in and out, balances and the numbers you follow on Home. <em>Preview the digest</em> shows it first.</p>
+        <ul>
+          <li><strong>Where it goes:</strong> a webhook (ntfy for your phone, Slack, Discord, or JSON for anything else), or email if the server has it set up.</li>
+          <li><strong>Detail:</strong> <em>Everything</em>, or <em>Only counts</em> with no names or amounts, for channels you'd rather not send financial details through.</li>
+        </ul>
+
+        <h3 id="faq-alerts">Alerts</h3>
+        <p>The bell in the top bar lists overdue bills, things due this week, late documents and documents that need review. From there you can turn on desktop notifications.</p>
+        <p>Tick <em>Also send urgent alerts as they happen</em> in the digest settings to get them on the same channel. They're checked every few minutes, and each is sent once.</p>
+      </article>
+
+      <!-- ================================================================ ACCOUNTS AND PRIVACY -->
+      <article class="help-page" id="help-privacy" hidden>
+        <h2 class="help-title">Where your documents go</h2>
+        <p class="help-lead">Your documents live on the server that runs this library. They leave it only for the AI provider and the places you set up.</p>
+
+        <h3 id="faq-who">Who can see them</h3>
+        <p>Only you. Each account has a private library: documents, files, tags and types. Admins manage accounts but can't see other people's documents.</p>
+
+        <h3 id="faq-leaves">What leaves the server</h3>
+        <table class="t help-table">
+          <thead><tr><th>What</th><th>Sent to</th><th>When</th></tr></thead>
+          <tbody>
+            <tr><td>Documents to be read</td><td>Your AI provider</td><td>When you use OpenAI or Anthropic. With LM Studio they stay on your network. <a href="#faq-no-ai">Kept away from AI</a>: never.</td></tr>
+            <tr><td>Passages for an answer</td><td>Your AI provider</td><td>When you ask on Ask AI, after you allow it for a cloud provider.</td></tr>
+            <tr><td>Type and field names</td><td>Your AI provider</td><td>When you use the Ask bar in Explore or Trends. No values.</td></tr>
+            <tr><td>Documents and their values</td><td>Your webhooks</td><td>Each document, if you add a webhook.</td></tr>
+            <tr><td>Digest and alerts</td><td>The channel you choose</td><td>On your schedule, if you turn it on.</td></tr>
+            <tr><td>OCR language data (download)</td><td>—</td><td>Once, the first time a scan is read.</td></tr>
+          </tbody>
+        </table>
+        <p>The app makes no other requests to the internet.</p>
+
+        <h3 id="faq-stored">How it's stored</h3>
+        <p>Values and original files are kept on the server as ordinary files. They aren't encrypted there, so the server itself needs to be kept safe. API keys are stored encrypted
+          and are never shown again in full or written to a log.</p>
+      </article>
+
+      <article class="help-page" id="help-accounts" hidden>
+        <h2 class="help-title">Accounts and limits</h2>
+        <p class="help-lead">Everyone signs in, and each account has its own library and its own AI provider. Admins manage accounts on the <strong>Users</strong> tab.</p>
+
+        <h3 id="faq-signup">How people get an account</h3>
+        <p>An admin chooses on the Users tab, under <em>Who can create an account</em>:</p>
+        <table class="t help-table">
+          <tbody>
+            <tr><td>Only admins</td><td>The default. Admins add people on the Users tab.</td></tr>
+            <tr><td>Anyone, with your approval</td><td>The sign-in page offers <em>Create one</em>. The account can't sign in until an admin presses <em>Approve</em>. The number waiting shows beside Users.</td></tr>
+            <tr><td>Anyone</td><td>The new account can be used at once.</td></tr>
+          </tbody>
+        </table>
+        <p>People who make their own account choose their password, are always regular users, start with an empty library, and choose their own AI provider.</p>
+        <div class="callout warn"><strong>Trade-off</strong> Anyone who can reach the page can then use your server's disk and processor. There's no storage limit per account yet,
+          so only open sign-up where that's fine. One address can try 10 times an hour, and at most 100 accounts can wait for approval.</div>
+
+        <h3 id="faq-limits">Limits</h3>
+        <ul>
+          <li><strong>File size:</strong> 50 MB, unless the server sets another limit.</li>
+          <li><strong>Readings per hour:</strong> regular accounts have a set number, to share the model fairly. Admins aren't limited. Files that need no model (known CSV layouts, healthcare files) don't count.</li>
+          <li><strong>Over the limit,</strong> uploads aren't refused: they wait and are read as readings free up, and the page says roughly when. A few readings each hour are kept for questions and summaries.</li>
+          <li><strong>Fair turns:</strong> when several people upload, accounts take turns, and questions go ahead of uploads.</li>
+          <li><strong>In progress:</strong> questions, summaries and other requests are limited to a few at a time per account.</li>
+        </ul>
+        <p>There is no two-factor sign-in yet.</p>
+      </article>
+
+      <!-- ================================================================ SPEED AND COST -->
+      <article class="help-page" id="help-cost" hidden>
+        <h2 class="help-title">Making reading faster and cheaper</h2>
+        <p class="help-lead">The more the model has to write, the slower and costlier a document is. So the biggest saving is to ask only for what you need.</p>
+
+        <h3 id="faq-tokens">Tokens</h3>
+        <p>Models read and write in <strong>tokens</strong>, pieces of words: roughly 4 characters of text, more for numbers. A reading has two parts:</p>
+        <ul>
+          <li><strong>Input:</strong> the document and the type's fields. Reading input is fast.</li>
+          <li><strong>Output:</strong> the values the model writes back, one token at a time. It's what makes a reading slow, and with OpenAI and Anthropic it costs several times more than input.</li>
+        </ul>
+
+        <h3 id="faq-slow">What makes a document slow or costly</h3>
+        <ul>
+          <li><strong>Long tables:</strong> every row is written out. A 100-row table is easily thousands of output tokens.</li>
+          <li><strong>Big types:</strong> many fields, especially Generic.</li>
+          <li><strong>Auto-detect:</strong> one short extra call per file.</li>
+          <li><strong>Scans and photos:</strong> page images cost more input than text.</li>
+          <li><strong>Automatic summaries:</strong> a second call per upload.</li>
+          <li><strong>Very long documents:</strong> everything up to the text limit is sent.</li>
+        </ul>
+
+        <h3 id="faq-faster">Five ways to bring it down</h3>
+        <ol class="help-steps">
+          <li><strong>Pick the type</strong> for batches instead of Auto-detect.</li>
+          <li><strong>Make a lean type</strong> for documents you get often: just the fields you use, few required.</li>
+          <li><strong>Get tables as CSV.</strong> With a type that has a table field, rows are <a href="#faq-csv-how">copied, not written</a>.</li>
+          <li><strong>Leave automatic summaries off</strong> for bulk types.</li>
+          <li><strong>Use a smaller model for routine documents</strong>, such as Claude Haiku or a GPT "mini" model, and a larger one only when accuracy suffers.</li>
+        </ol>
+
+        <h3 id="faq-example">Example: 8,000 results sheets</h3>
+        <p>A set of sports results, one CSV per event, about 8,000 files of 30–80 lifters each. A custom type had the meet details and a table with one row per lifter.</p>
+        <table class="t help-cmp">
+          <thead><tr><th></th><th class="num">Model writes every row</th><th class="num">Rows copied as a table</th></tr></thead>
+          <tbody>
+            <tr><td>First file</td><td class="num">30–60 s, about 1¢</td><td class="num">~3 s, one small call</td></tr>
+            <tr><td>Each file after that</td><td class="num">30–60 s, about 1¢</td><td class="num">under 1 s, no AI</td></tr>
+            <tr><td>All 8,000 files</td><td class="num">days of reading, ~$85</td><td class="num">one small call in total</td></tr>
+          </tbody>
+        </table>
+        <p>Two things made the difference: the files were <strong>CSV</strong>, and the type had a <strong>table field</strong>. The same applies to bank exports, order histories,
+          sensor logs and gradebooks: if it's a table, get it as CSV and give it a type with a table.</p>
+
+        <h3 id="faq-limit">The text limit</h3>
+        <p>To keep one huge document from running up a bill or overflowing a local model, only the first <strong>300,000 characters</strong> (about 75,000 tokens) are sent by default.
+          A document that was cut says so in its checks. Change it under <strong>Settings › Advanced › Reading documents</strong>. With LM Studio, keep it within your model's context window.
+          CSV files read as tables aren't affected.</p>
+      </article>
+
+      <!-- ================================================================ REFERENCE -->
+      <article class="help-page" id="help-trouble" hidden>
+        <h2 class="help-title">Troubleshooting</h2>
+        <p class="help-lead">Start from what you see. Each answer says why it happens and what to do.</p>
+
+        <h3 id="faq-trouble-reading">Reading</h3>
+        <details class="faq" id="faq-t-waiting">
+          <summary>A document says "Waiting for AI"</summary>
+          <div><p>The model couldn't be reached, or the reading failed. The text is saved and searchable, and the library tries again by itself. Check that a provider is chosen
+            in <strong>Settings › AI provider</strong> and that it answers (the top bar shows this). <em>Read now</em> on the document tries at once.
+            See <a href="#faq-waiting">When the AI is off or fails</a>.</p></div>
+        </details>
+        <details class="faq" id="faq-t-refused">
+          <summary>A file was refused</summary>
+          <div><p>Old Office formats (.xls, .doc, .ppt), password-protected files, damaged files and files over the size limit are refused with a message. Open the file,
+            save it in the newer format or without the password, and upload that. See <a href="#faq-files">What you can upload</a>.</p></div>
+        </details>
+        <details class="faq" id="faq-t-skipped">
+          <summary>A file was skipped as "already in your library"</summary>
+          <div><p>The same file, under any name, is already there. Adding it twice would count it double in every total. Follow the link to your copy, or choose <em>read it anyway</em>.</p></div>
+        </details>
+        <details class="faq" id="faq-t-slow">
+          <summary>Reading is slow or costs too much</summary>
+          <div><p>Usually long tables or a big type. Pick the type for batches, trim the type's fields, and get tables as CSV. See <a href="#help-cost">Making reading faster and cheaper</a>.</p></div>
+        </details>
+        <details class="faq" id="faq-t-pages">
+          <summary>Some pages of a long scan have no values</summary>
+          <div><p>A local model reads the first 4 pages of a scan unless told otherwise, and the document names the pages left out. Raise <em>Pages of a scan to read</em> under
+            <strong>Settings › Advanced › Reading documents</strong>, then use <em>Read again</em>. See <a href="#faq-scan-long">Long documents are read in parts</a>.</p></div>
+        </details>
+        <details class="faq" id="faq-t-scan">
+          <summary>A scan has wrong digits or swapped dates</summary>
+          <div><p>Small local models misread scans more often. Retake the photo flat and in even light, keep <em>give the model the page's text as well</em> on, or read it with a cloud
+            model. See <a href="#faq-scan-model">How accurate scans are</a> and <a href="#faq-scan-tips">Getting the best result</a>.</p></div>
         </details>
 
-        <details class="faq" id="faq-ai">
-          <summary>Which AI reads my documents, and where do they go?</summary>
-          <div>
-            <p>You choose under <strong>Settings › AI provider</strong>:</p>
-            <ul>
-              <li><strong>LM Studio</strong>: a model running on your own computer or network. Documents never leave it, and there is no per-document cost, but a small local model is slower and less accurate on hard documents.</li>
-              <li><strong>OpenAI</strong> or <strong>Anthropic (Claude)</strong>: your own API key. What you upload is sent to that company to be read, and the usage is billed to your key.</li>
-              <li><strong>Shared by your organization</strong>, when an admin has set one up: <a href="#faq-shared-ai">see below</a>.</li>
-            </ul>
-            <p>Until you choose, documents are saved and searchable but wait to be read (unless whoever runs this library set a default model for everyone). The top bar shows which model is reading your documents and whether it's answering. Your key is stored encrypted on the server and is never shown again in full. Each provider keeps its own key, so you can switch to LM Studio and back without typing the key again; to delete a key, choose that provider and click <strong>Forget the saved … key</strong>.</p>
-            <p>The model matters most for scans and photos: see <a href="#faq-scan-model">How accurate is it?</a></p>
-          </div>
+        <h3 id="faq-trouble-types">Types and checks</h3>
+        <details class="faq" id="faq-t-detect">
+          <summary>Auto-detect picks the wrong type, or is "unsure" between two</summary>
+          <div><p>Give the type a clearer description and keywords, and untick <em>Auto-detect may pick this type</em> on a look-alike you don't want picked.
+            See <a href="#faq-detect-off">Auto-detect picks the wrong type</a>.</p></div>
+        </details>
+        <details class="faq" id="faq-t-flagged">
+          <summary>Good documents keep going to Review</summary>
+          <div><p>Usually too many required fields: a document is flagged whenever one isn't printed. Mark only what every document of that kind really has. Then choose
+            <em>Looks right</em> on the ones already flagged. See <a href="#faq-lean">How many fields, and what "required" does</a>.</p></div>
+        </details>
+        <details class="faq" id="faq-t-highlight">
+          <summary>A value is right but not highlighted on the page</summary>
+          <div><p>On scans, OCR finds the words and sometimes misreads print, so a right value can go unhighlighted. Text, spreadsheet, web and CSV files have no page to highlight.
+            See <a href="#faq-highlight">Highlights on the page</a>.</p></div>
         </details>
 
-        <details class="faq" id="faq-shared-ai">
-          <summary>What is the AI connection shared by my organization?</summary>
-          <div>
-            <p>An admin can set up one AI connection (LM Studio, OpenAI or Anthropic) for everyone, on the <strong>Users</strong> tab under <em>Shared AI connection</em>. It's offered to every account under <strong>Settings › AI provider</strong> as <em>Shared by your organization</em>, but nobody is moved to it: each account chooses it, or keeps its own provider.</p>
-            <ul>
-              <li><strong>What you see:</strong> the provider and the model. Not the key, and not the address of a shared LM Studio. You can't pick another model with it; the admin chose one.</li>
-              <li><strong>Who pays:</strong> with OpenAI or Anthropic, the admin's key is billed for everything read with it. Regular accounts are still limited to their hourly number of readings; admins aren't.</li>
-              <li><strong>Where your documents go:</strong> to that provider, under the admin's account with it. <em>Ask your documents</em> asks again before sending passages to it, even if you allowed the same company with your own key.</li>
-              <li><strong>Your own key stays saved</strong>, so you can switch back to it without typing it again.</li>
-            </ul>
-            <p>If an admin stops sharing it, documents you add wait to be read until you choose another provider; Settings says so. An admin's own documents use the shared connection only if the admin chooses it too.</p>
-          </div>
-        </details>
-
-        <details class="faq" id="faq-no-ai">
-          <summary>Can I keep a document away from AI?</summary>
-          <div>
-            <p>Yes. Tick <strong>Text only, no AI</strong> next to the upload box, or press the lock on a document that's already here. To make it the normal way for everything you add, including the watched folder and the API, turn on <strong>Settings › Documents without AI</strong>.</p>
-            <p>So there are three ways to use the library, and you can mix them:</p>
-            <ul>
-              <li><strong>No AI:</strong> the file and its text stay on this server. For scans and photos, the text is recognised here too.</li>
-              <li><strong>Local AI:</strong> LM Studio on your own computer or network reads the documents. Nothing leaves your network.</li>
-              <li><strong>Cloud AI:</strong> OpenAI or Anthropic reads them, with your own key. Documents are sent to that company.</li>
-            </ul>
-            <p><strong>What still works without AI:</strong> finding the document by any word in it, tags, the original file, export, and <em>Just search</em> on the Ask page. Healthcare files, and CSV files whose columns were matched before, are still read into fields, because that needs no model.</p>
-            <p><strong>What you give up:</strong> nothing is filled in for you. The sender, date and amounts stay empty until you type them with <em>Fill in values</em>; after that they count in Explore, Trends and due dates like any others. There is no summary, and questions aren't answered from it. When a question also matches a document you keep private, the answer says so.</p>
-            <p><strong>Changing your mind:</strong> open the document and choose <em>Read with AI…</em> or <em>Allow AI…</em>. It asks first and names who would read it. The other way round works too, but what a model has already read can't be taken back.</p>
-            <p>The mark is about AI only. If you've set up a webhook or a digest, those still include the document; webhooks mark it with <code>"no_ai": true</code>.</p>
-          </div>
-        </details>
-
-        <details class="faq" id="faq-waiting">
-          <summary>What happens if the AI is off or fails when I upload?</summary>
-          <div>
-            <p>Nothing is lost. The file is saved with its text straight away, so you can open and search it, and it's marked <strong>Waiting for AI</strong>. The library looks every minute whether the model answers again and then reads the waiting documents by itself, a few at a time.</p>
-            <ul>
-              <li><strong>The model can't be reached</strong> (LM Studio is closed, the computer is asleep, no internet): tried again for as long as it takes.</li>
-              <li><strong>The model answered but the reading failed:</strong> tried again after 1, 5, 30, 120 and 360 minutes, then left for you.</li>
-              <li><strong>Something only you can fix</strong> (no AI provider chosen, a wrong key): tried again when you save your AI provider.</li>
-            </ul>
-            <p><em>Try now</em> above the library list, or <em>Read now</em> on a document, doesn't wait for that. The document says why it wasn't read. If you type its values in yourself, it's left alone.</p>
-          </div>
-        </details>
-
-        <details class="faq" id="faq-files">
-          <summary>What files can I upload?</summary>
-          <div>
-            <ul>
-              <li><strong>PDFs</strong> (digital or scanned) and <strong>photos</strong> (.jpg, .png, .webp)</li>
-              <li><strong>Text</strong>: .txt, .md, .json, and <strong>tables</strong>: .csv, .tsv</li>
-              <li><strong>Office</strong>: .xlsx/.xlsm, .docx/.docm, .pptx, and Access .mdb/.accdb</li>
-              <li><strong>Web pages and XML</strong>: .htm/.html, .xml</li>
-              <li><strong>Healthcare</strong>: HL7, FHIR, C-CDA and X12 files</li>
-            </ul>
-            <p>Each file can be up to <strong>50 MB</strong>, unless the person who runs the server set another limit. Old Office formats (.xls, .doc, .ppt), password-protected files and damaged files are refused with a message saying what to do: usually open the file, save it as the newer format or without the password, and upload that. You can drop many files at once; they're read one after another.</p>
-            <p><strong>Folders</strong>: drop a folder (or use <em>choose a folder</em>) and every file in it and in its subfolders is read. The folders themselves aren't kept: each file becomes a document under its own name, like any other upload. To keep track of where a batch came from, type a tag in <em>Tag new uploads</em> first (e.g. the folder's name). Hidden files and files of other types in the folder are skipped and counted on one line. A folder with 100 or more files asks first.</p>
-            <p>Every file is sent to the server straight away and kept there until it's read, so once they're all sent you can close the page: reading carries on, also if the server restarts, and the page shows the files still waiting when you come back. A file that's already in your library (the same file, whatever its name) is skipped, with a link to the copy you have and a <em>read it anyway</em> button. Dropping the same folder again only adds what's new.</p>
-          </div>
-        </details>
-
-        <details class="faq" id="faq-inbox">
-          <summary>Can documents be added without opening the page?</summary>
-          <div>
-            <p>Two ways, both under <strong>Settings › Adding documents automatically</strong>:</p>
-            <ul>
-              <li><strong>The watched folder.</strong> Every account has a folder in the server's data folder, <code>inbox/&lt;your username&gt;/</code>. A file put there is read into your library within a minute, with the type detected automatically, exactly as if you had dropped it on the page. A folder inside it becomes a tag: a file in <code>inbox/you/Taxes 2026/</code> gets the tag "Taxes 2026". Point a scanner that saves to a folder, or a synced folder, at it. A file is taken once it has stopped changing, the same file is never read twice, files that were taken move to <code>_done</code>, and ones that can't be read (wrong type, too big, empty, damaged or password-protected) move to <code>_failed</code> with the reason in a text file beside them. If the AI happens to be off, the files are still taken and saved, and <a href="#faq-waiting">read later</a>.</li>
-              <li><strong>API tokens.</strong> A token lets a script or an automation send files to your library without your password: <code>curl -H "Authorization: Bearer dl_…" --data-binary @scan.pdf ".../api/jobs?filename=scan.pdf&amp;duplicates=skip"</code>. A token made for <em>adding documents only</em> can do nothing else, so that is all a leaked one gives away; no token can change your password, your AI key or other tokens. It is shown once when you make it; revoke it any time.</li>
-            </ul>
-            <p>If you chose to keep new documents away from AI under <strong>Settings › Documents without AI</strong>, that covers both ways. A script can also choose for each file with <code>&amp;ai=off</code> or <code>&amp;ai=on</code>.</p>
-            <p>Either way the documents wait in the same queue as uploads from the page and count toward the same hourly number of readings. Whoever runs the server can move the folder (<code>INBOX_DIR</code>) or turn it off (<code>INBOX=off</code>).</p>
-          </div>
-        </details>
-
-        <details class="faq" id="faq-health">
-          <summary>How are healthcare files handled?</summary>
-          <div>
-            <p>HL7 v2, FHIR, C-CDA and X12 files uploaded with Auto-detect are recognised by their contents and converted exactly, with no AI involved. They're instant and free, and nothing is guessed. Picking a specific type instead sends them to the model like any other text.</p>
-          </div>
-        </details>
-
-        <details class="faq" id="faq-keys">
-          <summary>Is there a quick way to find things? Are there keyboard shortcuts?</summary>
-          <div>
-            <p>Press <kbd>Ctrl</kbd> <kbd>K</kbd> (<kbd>⌘</kbd> <kbd>K</kbd> on a Mac), or click the search box at the top, from anywhere. Type a few words: it finds documents by name, tags and <em>any word in them</em> (a vendor, an amount, an account number, a clause), and the pages and actions of the app. <kbd>Enter</kbd> opens the highlighted one; the first line asks the AI your words as a question.</p>
-            <ul>
-              <li><kbd>/</kbd> searches the library, <kbd>U</kbd> uploads, <kbd>?</kbd> lists every shortcut.</li>
-              <li><kbd>G</kbd> then <kbd>H</kbd>, <kbd>L</kbd>, <kbd>R</kbd>, <kbd>A</kbd>, <kbd>E</kbd>, <kbd>T</kbd> or <kbd>S</kbd> goes to Home, Library, Review, Ask AI, Explore, Trends or Document types.</li>
-              <li>In a document, <kbd>J</kbd> and <kbd>K</kbd> go to the next and previous one in the list, and <kbd>Esc</kbd> goes back to the list.</li>
-            </ul>
-            <p>Files can also be dropped anywhere on the page, not only on the upload box. The address in the browser follows the page you're on, so a reload, a bookmark or a link (<code>#library</code>, <code>#review</code>, or a document's own) comes back to it.</p>
-          </div>
-        </details>
-
-        <details class="faq" id="faq-search">
-          <summary>How does search in the Library work?</summary>
-          <div>
-            <p>It looks in names, tags, the values that were read, and the full text of every document. No AI is used, so it's instant, free, and covers documents you keep away from AI.</p>
-            <ul>
-              <li>Every word has to be there; the beginning of a word is enough (<em>insur</em> finds <em>insurance</em>).</li>
-              <li>Put quotes around words that belong together: <code>"early termination"</code>.</li>
-              <li>Amounts are found with or without the comma: <code>2375</code> finds <em>2,375.00</em>.</li>
-            </ul>
-            <p>When the words were found in the text, the row shows the line and its page, and a click opens the document there with the word boxed. If some older documents can't be searched yet, a line above the list offers to fix that; it needs no AI either.</p>
-            <p>To ask a question in your own words instead, use <a href="#faq-rag">Ask</a>.</p>
-          </div>
-        </details>
-
-        <details class="faq" id="faq-time">
-          <summary>How long does a document take?</summary>
-          <div>
-            <p>Anything from under a second to a few minutes. It depends on how much the model has to <em>write</em>, not on the file size: a one-page receipt is quick, while a statement with 150 transactions makes the model write all 150 rows. Local models are slower than cloud ones. See <a href="#help-speed">Speed and cost</a> for how to bring it down.</p>
-          </div>
-        </details>
-      </section>
-
-      <!-- ---------------------------------------------------------------- -->
-      <section class="help-sec" id="help-types">
-        <h3>Document types</h3>
-
-        <details class="faq" id="faq-type-what">
-          <summary>What is a document type?</summary>
-          <div>
-            <p>A type is the list of fields to read from a kind of document. An Invoice has an invoice number, a vendor, dates, totals and line items; a Receipt has a merchant, a date and what was bought. The library comes with a few built-in types:</p>
-            <ul>
-              <li><strong>Invoice</strong>, <strong>Receipt</strong>, <strong>Statement</strong> (bank, card, utility), <strong>Contract / Agreement</strong>, <strong>Resume / CV</strong></li>
-              <li><strong>Generic document</strong>: the catch-all for anything else (letters, notices, forms, reports…)</li>
-            </ul>
-            <p>You can add your own on the <strong>Schemas</strong> tab. Your types are private to you, and you can always read a document as any type, built-in or your own.</p>
-          </div>
-        </details>
-
-        <details class="faq" id="faq-pick-type">
-          <summary>Which type should I pick when uploading?</summary>
-          <div>
-            <ul>
-              <li><strong>A mixed pile:</strong> leave it on <strong>Auto-detect</strong>. The model looks at the start of each file and picks the best-fitting type. This is one short extra step per file.</li>
-              <li><strong>A batch of one kind</strong> (a year of statements, a folder of results sheets): <strong>pick the type</strong>. Every file skips detection, and nothing is detected wrongly.</li>
-              <li><strong>A one-off document of an unusual kind:</strong> Auto-detect, which will use Generic if nothing fits, is fine.</li>
-              <li><strong>Many documents of a kind you want to compare, chart or search by field:</strong> <a href="#faq-own-type">make a type</a> for them.</li>
-            </ul>
-            <p>Nothing is final: you can change a document's type at any time (see <a href="#faq-change-type">Can I change a document's type later?</a>).</p>
-          </div>
-        </details>
-
-        <details class="faq" id="faq-generic">
-          <summary>When is Generic the right choice, and when isn't it?</summary>
-          <div>
-            <p><strong>Generic</strong> is built to take anything: a title, a summary, people and organizations, dates, amounts, key/value pairs and more. That makes it a good default for one-off documents you mainly want searchable.</p>
-            <p>It's a poor fit for <strong>many documents of the same kind</strong>. Its broad fields don't line up from one document to the next, so you can't chart or compare them. It also asks the model to write a lot for every document, and it can't copy CSV rows straight across. For a recurring kind of document, a type of its own is faster, cheaper and far more useful.</p>
-          </div>
-        </details>
-
-        <details class="faq" id="faq-own-type">
-          <summary>When should I make my own type, and how?</summary>
-          <div>
-            <p>Make one when you'll have <strong>more than a handful of documents of the same kind</strong>: pay stubs, utility bills, lab results, meet results, inspection reports. You get exactly the fields you care about, they line up across documents for Explore, Trends and the Dashboard, and each document reads faster.</p>
-            <p>On the <strong>Schemas</strong> tab:</p>
-            <ul>
-              <li><strong>Suggest with AI</strong>: give it a sample document and/or a description; it proposes the fields. Review, <em>try it on a document</em>, and save. Or tick <em>Automatically upload this doc to the library</em> to skip the review (see below). See <a href="#faq-suggest-quality">How good are suggested types?</a></li>
-              <li><strong>New type</strong>: build it field by field (text, number, whole number, date, yes/no, list, table, group).</li>
-              <li><strong>Clone</strong> a built-in type and trim or extend it.</li>
-            </ul>
-            <p>Under <strong>Dashboard &amp; trends</strong> in the builder, say which fields are the sender, date and total, and the type joins the Dashboard and the money views in Trends. Explore and Trends › Any data work with every field either way.</p>
-            <p>The box at the top of the builder says <strong>how the type stands</strong> while you edit it: what won't work as it is (⚠: a bill without a total, a statement with no table of transactions, a type so like another that auto-detect will waver), what could be better, and, once documents have been read with it, which required fields are often missing, which fields are never filled, and which labels keep turning up under "extensions" and deserve a field of their own.</p>
-            <p><strong>Try it on a document</strong> reads one document (from your library or your computer) with the type exactly as it stands in the builder, unsaved changes included, and shows what came out and what stayed empty. It costs one model reading and saves nothing: the quickest way to find out whether a description needs sharpening before every document is read with it.</p>
-            <p><strong>Automatically upload this doc to the library</strong> (a box in Suggest with AI, when you give a sample): the type is saved as the AI made it and the sample is read with it. It's faster, and it finishes on the server even if you close the page. The trade-off is that you don't see the fields first, so a badly named or missing field or a wrong Dashboard mapping goes in as is. To fix one, edit the type on the Schemas tab: renames and mapping fixes reach the document at once, and new fields after <em>Read again</em>. A suggestion that looks generic is never saved this way; it opens for you to look at instead. Designing the type and reading the document are two separate uses of your AI provider.</p>
-            <p>If that same file is already in your library it isn't added twice, because a second copy would count double in every total. It's read again under the new type instead. The exception is a document you corrected by hand: reading it again would replace your corrections, so it's left alone and the new type is saved for you to apply yourself.</p>
-          </div>
-        </details>
-
-        <details class="faq" id="faq-suggest-quality">
-          <summary>How good are suggested types, and what is done to them?</summary>
-          <div>
-            <p>As good as the model that makes them. A large model usually gives a type you can save as it is. A small local model gets the idea but slips in ways that would hurt later, so its answer is treated as a draft and repaired before you see it, and <strong>every repair is listed</strong> at the top of the builder:</p>
-            <ul>
-              <li><strong>Names that say nothing</strong> (three fields called "date", a table called "table") are made from each field's description: "The date by which payment is due" becomes <code>date_payment_due</code>. Rename them as you like.</li>
-              <li><strong>The wrong kind</strong> is corrected: a lease is not a bill to pay (it would sit under Unpaid for ever), a pay stub is not an account statement.</li>
-              <li><strong>Dashboard parts filled with whatever was nearest</strong> (a street address as the document number) are cleared; ones the model left out are found by name.</li>
-              <li><strong>What the kind needs is added</strong> when it is missing: a currency; for a statement, an amount and a credit / debit column in its transaction table, the period, and the opening and closing balance that the <a href="#faq-statement-checks">missing-transaction checks</a> use.</li>
-              <li><strong>"Required" on nearly everything</strong> is cut back to the sender, date and total: every other required field would send documents to Review whenever it isn't printed.</li>
-              <li>The name loses its "…schema", and a field name that can't work is never let through.</li>
-            </ul>
-            <p>An answer that describes documents in general rather than yours is marked <strong>generic</strong>: try again with a description in your own words, or with a stronger model for this one step (Settings › AI provider; you can switch back afterwards). Then use <em>Try it on a document</em> before saving.</p>
-          </div>
-        </details>
-
-        <details class="faq" id="faq-lean">
-          <summary>How many fields should a type have? What does "required" do?</summary>
-          <div>
-            <p><strong>Only the fields you'll actually use.</strong> The model fills in every field for every document, so a type with 40 fields costs more and takes longer than one with 10, even when most come back empty. A <em>table</em> field (repeating rows) costs the most, because every row is written out.</p>
-            <p><strong>Required</strong> doesn't make the model try harder. It means "flag the document for review if this is missing". Mark only what every document of that kind really has (an invoice number, a statement's closing balance). Too many required fields and good documents end up in Review.</p>
-            <p>Each field's <em>description</em> is shown to the model, so a short, specific one ("Closing balance at the end of the period") helps it pick the right value.</p>
-          </div>
-        </details>
-
-        <details class="faq" id="faq-change-type">
-          <summary>Can I change a document's type later?</summary>
-          <div>
-            <p>Yes. Open the document and use <strong>Document type</strong> under its title: pick another type and choose <strong>Change type</strong>, or keep the same type and choose <strong>Read again</strong>. The original file is read again in place (same document, tags and history). This is a full new reading, so it takes as long, and costs as much, as the first one.</p>
-          </div>
-        </details>
-
-        <details class="faq" id="faq-type-edit">
-          <summary>I changed a type. Do my old documents update?</summary>
-          <div>
-            <p>What can follow without reading the document again does, the moment you save:</p>
-            <ul>
-              <li><strong>A renamed field</strong> takes its values along, on every document of that type (highlights and your hand corrections included). The Dashboard mapping follows the new name too.</li>
-              <li><strong>A changed Dashboard mapping or kind</strong> (which field is the sender, the total, the due date) is applied to every document, so a fixed mapping fixes the Dashboard for what you already have.</li>
-              <li><strong>A label made into a field</strong> (from the "keeps turning up under extensions" suggestion) is filled from the values already read.</li>
-              <li><strong>A field whose kind changed</strong> has its values converted where that can only mean one thing ("$1,234.50" → 1234.5, "Yes" → yes); the rest are flagged.</li>
-              <li>The checks run again: a field you made required and that is missing sends those documents to Review.</li>
-            </ul>
-            <p><strong>New fields, changed descriptions and instructions</strong> need the model. The Schemas tab shows how many documents of a type were read with an older version of its fields, and <em>Read those again</em> queues them all (one reading each, in turn with uploads). Documents you corrected by hand are left alone unless you say so.</p>
-            <p>Built-in types can't be edited; <strong>Clone</strong> one to make your own version. Then turn off <em>Auto-detect may pick this type</em> on the one you don't want, or auto-detect wavers between the two.</p>
-          </div>
-        </details>
-
-        <details class="faq" id="faq-detect-off">
-          <summary>Auto-detect keeps picking the wrong type, or is "unsure" between two.</summary>
-          <div>
-            <p>Auto-detect scores every type it may pick from each type's <strong>name, description and keywords</strong>, so start there: one sentence saying what these documents are and who sends them, and a few words that are printed on them.</p>
-            <p>When two types are alike (the built-in <em>Invoice</em> and an invoice type of your own), neither can win clearly and documents get flagged as unsure. Open the one you don't want picked and untick <strong>Auto-detect may pick this type</strong>. It stays available to choose by hand, at upload and under <em>Document type</em> on a document. This is your own setting and works on built-in types too.</p>
-          </div>
-        </details>
-
-        <details class="faq" id="faq-type-delete">
-          <summary>What happens to documents when I delete a type?</summary>
-          <div>
-            <p>A type with documents isn't deleted without saying how many use it. If you go ahead, they keep what was read and their original files, but can't be edited or explored by field until you give them another type (open one, pick a <em>Document type</em>, <em>Change type</em>). Usually it is better to change their type first, or to rename and reshape the type you have.</p>
-          </div>
-        </details>
-      </section>
-
-      <!-- ---------------------------------------------------------------- -->
-      <section class="help-sec" id="help-scans">
-        <h3>Scans and photos</h3>
-
-        <details class="faq" id="faq-scan-how">
-          <summary>How are scans and photos read?</summary>
-          <div>
-            <p>A PDF with a text layer is read from its text. A scan or photo has none, so the <strong>pages are sent to your AI model as images</strong> and the model reads them directly, the way you would. That needs a model that can see images: Claude, the GPT models, and vision models in LM Studio can; a text-only model can't.</p>
-            <ul>
-              <li><strong>How many pages:</strong> Claude and GPT models read every page, a few at a time. A local model reads the first 4 unless you tell it to read more: see <a href="#faq-scan-long">How are long documents read?</a></li>
-              <li><strong>Text recognition (OCR)</strong> also runs on the server. It finds where each word sits, for the highlights on the page and for <em>Ask your documents</em>. With a local model, the words it read are also given to the model along with the image: see <a href="#faq-scan-text">Why does a local model get the page's text as well?</a> It downloads about 5 MB of language data the first time, so it needs internet access once.</li>
-              <li>Images cost more to send than text, so a scan costs a little more than the same document as a digital PDF.</li>
-            </ul>
-          </div>
-        </details>
-
-        <details class="faq" id="faq-scan-long">
-          <summary>How are long documents read?</summary>
-          <div>
-            <p><strong>In parts.</strong> A whole long document in one request tends to fail: the provider refuses it as too large, or the answer is cut off before it is finished. So a long scan is shown to the model a few pages at a time, and a very long text a stretch at a time. Every part is read into the same fields, and the parts are put together:</p>
-            <ul>
-              <li><strong>Lists and table rows</strong> are joined in page order.</li>
-              <li><strong>Single values</strong> come from the first part that has them; totals and closing balances from the last.</li>
-              <li><strong>When parts disagree</strong> on a date, number or total, the document says which values were found and which one was kept. That often means the file holds several documents: split it.</li>
-              <li><strong>When a part is still too much,</strong> it is halved and tried again by itself.</li>
-              <li><strong>When a part can't be read</strong> (the provider is down, or out of credit), the rest is kept and the document goes to Review, saying which pages are missing. <em>Read again</em> reads the whole document once more.</li>
-            </ul>
-            <p>Two settings under <strong>Settings › Advanced</strong> fit this to your computer or budget:</p>
-            <ul>
-              <li><strong>Pages of a scan to read.</strong> Automatic means every page with Claude and GPT models, and the first 4 with a local model, which can need a minute or more for each part. Choose <em>Every page</em> if your computer can take it, or a number to limit time or cost. Pages left out are named on the document. Their text can still be searched, but no values come from them.</li>
-              <li><strong>Pages shown to the model at a time.</strong> Automatic is 8, or 4 for a local model. Lower it if a local model runs out of memory or context, or skips rows on dense pages. More pages at a time means fewer requests.</li>
-            </ul>
-            <p>The settings count from the next document on. To apply them to one you already have, use <em>Read again</em>.</p>
-          </div>
-        </details>
-
-        <details class="faq" id="faq-scan-model">
-          <summary>How accurate is it? Does the model matter?</summary>
-          <div>
-            <p>A lot. Reading a tilted, shadowed phone photo is far harder than reading text, and small models struggle. In tests with eight scans (receipts photographed at an angle, a faded fuel receipt, scanned invoices, a bank statement and a pay stub):</p>
-            <ul>
-              <li><strong>Claude Haiku</strong> (cloud) got every key value right, in about 10 seconds a scan.</li>
-              <li><strong>A small local model</strong> (Gemma 4 E2B in LM Studio) took one to two minutes a scan. From the image alone it got 46 of 50 key values right and lost one of a statement's 15 rows: a date with day and month swapped, an invoice's subtotal and total both wrong, a receipt's tax. Given the page's text as well (now the default for local models), it got 48 of 50 and every row; the two it still got wrong were dates (day and month swapped on a receipt, and the wrong one of two dates on a bill).</li>
-            </ul>
-            <p>With a small local model, check scans against the original before relying on them. The <a href="#faq-review">review flags</a> catch many mistakes, but not a wrong digit that still adds up. For scans that matter, a cloud model is much more reliable.</p>
-          </div>
-        </details>
-
-        <details class="faq" id="faq-scan-text">
-          <summary>Why does a local model get the page's text as well as the image?</summary>
-          <div>
-            <p>Because the two fail in different ways. A small model looking at a page misreads digits, swaps day and month, or skips a row. Text recognition (OCR) nearly always has the characters right, but loses the layout: which number stands in which column, which label a value belongs to. So for a scan or photo the model is given both, and told to take the exact characters from the text and the layout from the image.</p>
-            <ul>
-              <li><strong>What it changed in the test:</strong> with Gemma 4 E2B on eight scans, 48 of 50 key values right instead of 46, and all 15 rows of a scanned statement instead of 14. The misread amounts went away; what remained were two dates read the wrong way round or taken from the wrong place, which the text can't settle. The text alone, without the image, did worse than the image alone (41 of 49), which is why that isn't offered.</li>
-              <li><strong>What it costs:</strong> time: scans took 15 to 35% longer in the tests. OCR already ran for the highlights, so it isn't run twice.</li>
-              <li><strong>When it is left out:</strong> when OCR found almost no words or was unsure of them (a photo of an object, handwriting, a very poor scan). Then the model gets the image alone, as before.</li>
-              <li><strong>OCR reads English by default.</strong> Accents and other scripts can come out wrong in the text; the model still has the image to go by. The person who runs the server can add languages (<code>OCR_LANG</code>).</li>
-              <li><strong>Claude and GPT models get the image alone.</strong> They read it well by themselves, and OCR's own slips would only be something more to get wrong.</li>
-            </ul>
-            <p>You can change it for your account under <strong>Settings › Advanced › Scans and photos</strong>: Automatic (follows the provider), Always, or Never. A document says which way it was read in its note: “read via vision, with its OCR text”. To try the other way on a document you already have, change the setting and use <em>Read again</em>.</p>
-            <p>It is eight scans, not a proof. If a kind of document reads worse for you with the text, turn it off and compare.</p>
-          </div>
-        </details>
-
-        <details class="faq" id="faq-scan-tips">
-          <summary>How do I get the best results from a photo or scan?</summary>
-          <div>
-            <ul>
-              <li><strong>Flat and straight on:</strong> lay the page flat and hold the camera square above it. A scanner app that crops and straightens helps.</li>
-              <li><strong>Even light:</strong> no shadow of your hand or phone across the page, and no glare on glossy paper.</li>
-              <li><strong>The whole page, sharp:</strong> every edge in the frame, in focus. For a scanner, 200–300 dpi is plenty.</li>
-              <li><strong>One document per file.</strong> A stack of different letters scanned into one PDF is read as one document.</li>
-              <li><strong>Get the digital version when there is one.</strong> A statement downloaded as a PDF, or better as CSV, beats a photo of the printout every time.</li>
-            </ul>
-          </div>
-        </details>
-      </section>
-
-      <!-- ---------------------------------------------------------------- -->
-      <section class="help-sec" id="help-tables">
-        <h3>CSV and spreadsheets</h3>
-
-        <details class="faq" id="faq-csv-how">
-          <summary>How are CSV files read?</summary>
-          <div>
-            <p>When a .csv or .tsv is a real table (a header row, then rows with the same columns) and its type has a table field, the model doesn't read the rows at all:</p>
-            <ol>
-              <li><strong>Once per layout,</strong> the model sees the column names, a few sample values and the type's fields, and says which column goes to which field. That's one small, quick answer.</li>
-              <li><strong>The rows are copied</strong> cell by cell. Numbers, dates and yes/no values are converted to each field's type. Columns that hold the same value on every row (say, a meet name repeated on each line) can fill the document's own fields.</li>
-              <li><strong>The matching is saved.</strong> Every later file with the same columns, read as that type, needs no AI at all. With Auto-detect, a file with known columns is recognised right away.</li>
-            </ol>
-            <p>Open such a document to see its <strong>Table</strong> view: the rows as they are in the file, with the field each column went to.</p>
-          </div>
-        </details>
-
-        <details class="faq" id="faq-csv-need">
-          <summary>What does a CSV need to be read as a table?</summary>
-          <div>
-            <ul>
-              <li><strong>A type with a table field</strong> (a list of rows). Generic doesn't count; Statement, Invoice and Receipt do, and so does any type of your own with a table. Read as a type without one, the CSV is read by the model as text.</li>
-              <li><strong>One header row</strong> naming the columns. Title lines above it are fine.</li>
-              <li><strong>One kind of record per file.</strong> A CSV is one document. A file mixing many invoices or many events becomes a single document, so split it into one file per invoice or event first.</li>
-              <li><strong>UTF-8 text.</strong> In Excel, use <em>Save As › CSV UTF-8</em>.</li>
-            </ul>
-          </div>
-        </details>
-
-        <details class="faq" id="faq-csv-fix">
-          <summary>A column went to the wrong field. How do I fix it?</summary>
-          <div>
-            <p>In the document's Table view, choose <strong>Change matching</strong>, pick the right field under each column, and <strong>Save and read again</strong>. Your matching is used for this file and every later file with the same columns, and re-reading needs no AI.</p>
-            <p>Two columns can feed one field (Debit and Credit for one amount, say); use the <em>sign flipped</em> choice for the money-out column. <strong>Match again with AI</strong> drops the saved matching and asks the model once more, which is worth doing after you add fields to the type.</p>
-          </div>
-        </details>
-
-        <details class="faq" id="faq-csv-empty">
-          <summary>Why are some values empty, with a warning like "could not be read as whole numbers"?</summary>
-          <div>
-            <p>A cell that doesn't fit its field's kind is left empty instead of guessed. Examples are "DQ" in a <em>whole number</em> place column, or "n/a" in a date column. You get one warning per column, with examples. If those values matter, change the field to <strong>text</strong> in the type and read the file again.</p>
-            <p>Dates like 05/04/2026 are worked out from the whole column (a 13/04 elsewhere means day-first). If every date in the column could be read either way, they're kept as printed and flagged.</p>
-          </div>
-        </details>
-
+        <h3 id="faq-trouble-csv">CSV files</h3>
         <details class="faq" id="faq-csv-model">
-          <summary>Why did my CSV get read by the AI instead?</summary>
-          <div>
-            <p>One of these:</p>
-            <ul>
-              <li>It was read as a type without a table field (including Generic).</li>
-              <li>It isn't really a table: one column, no header row, or rows of very different lengths.</li>
-              <li>The model judged that the rows don't fit the type. The document's note says so.</li>
-            </ul>
-            <p>The note under the document's title always says how it was read.</p>
-          </div>
+          <summary>My CSV was read by the AI instead of as a table</summary>
+          <div><ul>
+            <li>It was read as a type without a table field, such as Generic.</li>
+            <li>It isn't really a table: one column, no header row, or rows of very different lengths.</li>
+            <li>The model judged that the rows don't fit the type. The document's note says so.</li>
+          </ul><p>See <a href="#faq-csv-need">What a CSV needs</a>.</p></div>
+        </details>
+        <details class="faq" id="faq-t-csv-field">
+          <summary>A column went to the wrong field</summary>
+          <div><p>Choose <strong>Change matching</strong> in the document's Table view. See <a href="#faq-csv-fix">Fixing a column that went to the wrong field</a>.</p></div>
+        </details>
+        <details class="faq" id="faq-t-csv-empty">
+          <summary>Values are empty, with "could not be read as whole numbers"</summary>
+          <div><p>The cells don't fit the field's kind, so they're left empty instead of guessed. Change the field to text if those values matter.
+            See <a href="#faq-csv-empty">Values left empty</a>.</p></div>
         </details>
 
-        <details class="faq" id="faq-excel">
-          <summary>What about Excel files?</summary>
-          <div>
-            <p>Excel files (.xlsx) are turned into text and read by the model like any document. That's fine for a form-like sheet or a short table. For a long table, <strong>save the sheet as CSV UTF-8</strong> so it's read as a table instead: much faster, and free after the first file.</p>
-          </div>
-        </details>
-      </section>
-
-      <!-- ---------------------------------------------------------------- -->
-      <section class="help-sec" id="help-checking">
-        <h3>Checking results</h3>
-
-        <details class="faq" id="faq-review">
-          <summary>Why is a document flagged for review?</summary>
-          <div>
-            <ul>
-              <li><strong>Unsure type:</strong> detection was less than 80% sure. The likely alternative is pre-selected; change the type if it's wrong.</li>
-              <li><strong>Required values missing or invalid.</strong> Generic documents have no required values, so one is never flagged for something it doesn't contain.</li>
-              <li><strong>The numbers don't add up:</strong> e.g. line items vs. subtotal vs. total on invoices and receipts.</li>
-              <li><strong>Transactions may be missing:</strong> on a statement, the balances don't follow from the rows. See <a href="#faq-statement-checks">How are statements checked?</a></li>
-            </ul>
-            <p>Flagged documents collect on the <strong>Review</strong> tab. Fix them, or choose <em>Looks right</em>.</p>
-            <p>With several to check, choose <strong>Start review</strong>: one document at a time, its page on the left and why it was flagged on the right. Press <kbd>A</kbd> for <em>Looks right</em> (it moves on to the next one), <kbd>J</kbd> and <kbd>K</kbd> to skip forward and back, and <kbd>Esc</kbd> to stop. <em>Open &amp; fix</em> opens the document to change a value or its type.</p>
-          </div>
-        </details>
-
-        <details class="faq" id="faq-statement-checks">
-          <summary>How are statements checked for missing transactions?</summary>
-          <div>
-            <p>A model asked for 150 rows sometimes skips a stretch of the month, and everything it did read still looks fine. The statement's own balances give that away, so they are checked, to the cent:</p>
-            <ul>
-              <li><strong>Running balance:</strong> each row's balance has to follow from the row before it and its own amount. A jump is reported at the row where it happens.</li>
-              <li><strong>Opening to closing:</strong> the opening balance plus every row has to give the closing balance. This catches rows lost at the very start or end, and any lost row on statements that print no running balance.</li>
-              <li><strong>The statement's own totals</strong> ("total deposits"), when there is no opening balance to use.</li>
-            </ul>
-            <p>This works for the built-in <em>Statement</em> and for any type of your own whose kind is <em>Account statement</em>: the transaction table, the balances and the money-in / money-out column are recognised by their names (<code>amount</code>, <code>running_balance</code>, <code>opening_balance</code>, a <code>category</code> of credit or debit, or separate deposit and withdrawal columns). Card statements (where a purchase raises the balance) and statements listed newest-first are understood. Nothing is claimed when a statement doesn't print what a check needs.</p>
-            <p><strong>Several accounts on one statement:</strong> when the rows follow on from each other without a gap but run between other balances than the statement's opening and closing ones, that is noted on the document (ℹ) and not flagged: those balances usually cover more than one account.</p>
-            <p><strong>A second reading:</strong> when a statement of one of your own types loses rows in one reading and has several pages, it is read once more a few pages at a time, and the reading that is missing less is kept (the note on the document says so). That costs a few more model calls, only for the documents that need it. Add <code>"chunk": false</code> to the type's JSON to turn it off, or <code>"chunk": {"array": "transactions", "max_chars": 4500}</code> to always read it in windows, as the built-in Statement is.</p>
-          </div>
-        </details>
-
-        <details class="faq" id="faq-highlight">
-          <summary>What do the highlights on the page mean?</summary>
-          <div>
-            <p>For PDFs and photos, clicking a value shows where it was found on the page. Scans and photos use text recognition (OCR) to find the words, which can misread print, so a value now and then isn't highlighted even when it's right. "Found on the page" means the value is there, not that it's the right one. Text, spreadsheet, web and CSV files have no page to highlight.</p>
-          </div>
-        </details>
-
-        <details class="faq" id="faq-edit">
-          <summary>Can I correct values by hand?</summary>
-          <div>
-            <p>Yes: <strong>Edit</strong> in the document viewer, as a form or as JSON. Your changes are checked like a reading, every save is logged, and <em>Put back the original reading</em> restores what was first read. Reading the document again replaces your corrections (you're asked first).</p>
-          </div>
-        </details>
-      </section>
-
-      <!-- ---------------------------------------------------------------- -->
-      <section class="help-sec" id="help-analysis">
-        <h3>Dashboard, Explore and Trends</h3>
-
-        <details class="faq" id="faq-ideas">
-          <summary>What is “Things to try” on the Dashboard?</summary>
-          <div>
-            <p>Ideas made from your own documents, each with a peek at its answer: a ranking (“Rank athletes by total kg”), a comparison (“Average total kg by sex”), a chart by month (“Total amount on receipts by month”), or a question to ask about what the documents say. The button opens Explore, Trends or Ask already set up, so one click shows the whole answer.</p>
-            <ul>
-              <li><strong>How they're chosen.</strong> No AI is used. The library looks at the fields your documents hold, runs each possible idea, and keeps only those with something to show: a chart needs dates over at least three months, a ranking at least three names. Money is never added up across currencies: an idea keeps to the main one and says what it left out.</li>
-              <li><strong>Questions</strong> are suggested from the kind of document (a contract, a chat transcript, a policy). They use your AI provider only when you press <strong>Ask</strong>.</li>
-              <li><strong>✕</strong> hides an idea; <em>Show hidden ideas again</em> under the list brings them back. New ideas appear as you add more documents of one kind.</li>
-            </ul>
-            <p>The counting widgets (<em>At a glance</em>, <em>Documents over time</em>, <em>By document type</em>, <em>Who sends you documents</em>, <em>This week</em>) are still there: <em>Customize › Add a widget</em>. A board you changed yourself keeps its widgets; <em>Customize › Reset to default</em> gives the new one.</p>
-          </div>
-        </details>
-
-        <details class="faq" id="faq-explore-or-trends">
-          <summary>Explore or Trends: which one do I use?</summary>
-          <div>
-            <p>Both work on what's already been read from your documents, with no AI (except <em>Ask</em>), and both take the same data and filters. The difference is the question:</p>
-            <ul>
-              <li><strong>Explore</strong>: <em>what's in here?</em> What each field holds, totals per group, rankings, two things side by side. For example: average total per division, the 20 heaviest bench presses, spending per payee.</li>
-              <li><strong>Trends</strong>: <em>how does it change over time?</em> Counts and totals per day, week, month, quarter or year, as charts. For example: meets per year, grocery spending per month, average total by year for men and women.</li>
-            </ul>
-            <p>They link up: click a period on a trend to see its rows in Explore.</p>
-          </div>
-        </details>
-
-        <details class="faq" id="faq-rows">
-          <summary>What does "one row per document" or "row of results" mean?</summary>
-          <div>
-            <p>A document can hold a table: transactions on a statement, items on a receipt, lifters on a meet sheet. <strong>One row per document</strong> looks at the documents themselves (a statement's ending balance, a meet's date). <strong>Row of …</strong> looks at every row of that table across all the documents, as one long list: 42,000 lifters from 500 meet sheets, or a year of transactions from twelve statements.</p>
-            <p>On table rows, the document's own fields come along: you can filter or group lifters by the meet's federation, or transactions by the account. In the list they're under <em>The document it is on</em>.</p>
-          </div>
-        </details>
-
-        <details class="faq" id="faq-explore">
-          <summary>What can Explore show?</summary>
-          <div>
-            <p>Pick a type and what a row is, narrow it with filters (dates, text, tags, conditions on any field), then choose a view:</p>
-            <ul>
-              <li><strong>Overview</strong>: a card for every field showing what it holds. Click a value or a bar to filter to it. See <a href="#faq-overview">What do the Overview cards tell me?</a></li>
-              <li><strong>Report</strong>: the rows themselves, with the columns you choose (click a column heading to sort). Or <em>Group by</em> a field to count each group and add totals: sum, average, median, lowest, highest, or how many distinct values. Each group shows its share of the rows, and clicking a group lists its rows.</li>
-              <li><strong>Cross-table</strong>: group by one field and <em>Split by</em> another. See <a href="#faq-crosstab">What is a cross-table?</a></li>
-              <li><strong>Charts</strong>: a grouped report as bars (pick which total to chart), and a list with two number columns as a <em>scatter plot</em>, coloured by a category if you like. Hover a dot for details; click it to open its document.</li>
-            </ul>
-          </div>
-        </details>
-
-        <details class="faq" id="faq-overview">
-          <summary>What do the Overview cards tell me?</summary>
-          <div>
-            <ul>
-              <li><strong>Numbers</strong>: <em>typical</em> is the median (half the values are below it, half above), which a few extreme values can't drag around the way they drag the <em>average</em>. <em>Middle half</em> is where the central 50% of values sit. The bars show how values spread out; click one to filter to that range.</li>
-              <li><strong>Far-out values</strong>: if a handful of values (at most 2%) sit far beyond the rest, often a typo in the source like a score of 662,513 among scores around 300, they're left out of the bars so the others stay readable. The card says how many and where. They're still counted everywhere else.</li>
-              <li><strong>Text</strong>: the most common values with how often each appears. If almost every value is different (names, IDs, descriptions), the card says so and shows examples instead, plus any that repeat.</li>
-              <li><strong>Dates</strong>: the range, and a timeline of how many fall in each month or year.</li>
-              <li><strong>"85% filled"</strong>: how many rows have a value for this field. A low number means the field is often missing from your documents, or the type asks for something they rarely contain.</li>
-              <li><strong>About the documents</strong>: on table rows, the document's own fields are counted once per document, not once per row, so a meet with 80 lifters counts as one meet.</li>
-              <li><strong>Never filled here</strong>: fields no document in this selection has.</li>
-            </ul>
-            <p>The links on each card build a report for you: <em>Group by this</em>, <em>Count by month</em>, <em>Rank by this</em> (a leaderboard), and <em>Plot against…</em> (a scatter plot with the other numbers).</p>
-          </div>
-        </details>
-
-        <details class="faq" id="faq-crosstab">
-          <summary>What is a cross-table?</summary>
-          <div>
-            <p>A table with one field down the side and another across the top, such as division down the side and sex across. In Explore's Report, choose <em>Group by</em>, then <em>Split by (a cross-table)</em>.</p>
-            <ul>
-              <li>Each cell shows <strong>how many rows</strong> fall in both, or, if you pick it under <em>Each cell shows</em>, one of your totals (say, the average total).</li>
-              <li>Darker cells are bigger, so patterns stand out. The <strong>All</strong> column and row are the totals for each row and column.</li>
-              <li>Up to 12 columns: the most common values, with the rest as <strong>Other</strong>. A date across the top goes by year (or month or quarter).</li>
-              <li>Click a cell to see its rows. Sort by the group or by the All column.</li>
-            </ul>
-          </div>
-        </details>
-
-        <details class="faq" id="faq-explore-how">
-          <summary>How do I get the most out of Explore?</summary>
-          <div>
-            <ul>
-              <li><strong>Start with the Overview.</strong> It tells you what's in the data before you build anything: which fields are mostly empty, which values come up most, where the numbers sit.</li>
-              <li><strong>Use the rows of a table.</strong> If a type has a table (results, transactions, line items), <em>Explore the …</em> switches to one row per table row.</li>
-              <li><strong>Narrow by clicking.</strong> Each click adds a filter, shown as a chip above the results; ✕ removes it, and <em>Clear all</em> removes them all.</li>
-              <li><strong>Then summarize.</strong> <em>Group by this</em> totals per value. Add <em>Split by</em> for a cross-table. <em>Rank by this</em> gives a leaderboard; <em>Plot against…</em> shows how two numbers relate.</li>
-              <li><strong>Keep what's useful.</strong> Save a report to come back to it, pin it to the Dashboard, or export it to Excel or CSV.</li>
-            </ul>
-            <p>Explore can only be as good as the fields a type has. See <a href="#faq-field-missing">Why can't I total or chart a field?</a></p>
-          </div>
-        </details>
-
-        <details class="faq" id="faq-trends">
-          <summary>What can the Trends tab show?</summary>
-          <div>
-            <p><strong>Trends › Any data</strong> shows how anything in your documents changes over time, for any type, your own included. Choose:</p>
-            <ul>
-              <li><strong>The data</strong>: a type, and whether a row is a document or a row of a table inside it. The same filters as Explore narrow it down.</li>
-              <li><strong>Place each row by</strong>: which date puts a row in time (a transaction's date, a meet's date, an invoice's issue date).</li>
-              <li><strong>Per</strong>: day, week, month, quarter or year. <em>Automatic</em> picks from how long your data spans (days for a few weeks, months for a few years, years for decades) and how often it appears: bills that come once a month are shown per month even if you only have a few of them. Automatic only moves up as far as months, so rarer data can leave gaps; choose <em>Quarter</em> or <em>Year</em> to close them.</li>
-              <li><strong>Range</strong>: everything, the latest 6, 12, 24 or 60 periods, or two dates. "Latest" counts back from your newest data, not from today, so data from years ago still shows.</li>
-              <li><strong>Measure</strong>: up to four, each in its own chart: how many, how many different, total, average, median, lowest, highest. <strong>Total</strong> adds up each period: a quarter's electricity is its three bills added together. <strong>Average</strong> is the typical document or row in that period (the typical bill that quarter), so it stays about the same size whether you view months or quarters; it's the one to use for things that don't add up, like temperatures or prices.</li>
-              <li><strong>Split into lines</strong> by a category (payee, division, sex): the four most common values get a line each, and the rest are drawn together as a grey "Other".</li>
-              <li><strong>Show</strong>: the value per period, a running total (spending so far this year), or the change from the period before. A running total only applies to counts and totals: averages can't be added up.</li>
-            </ul>
-            <p>Each chart has a <em>Table</em> button with the numbers. Click a period to see its rows in Explore. <em>CSV</em> downloads every period and measure.</p>
-            <p>The <strong>Statements, Receipts and Invoices</strong> views are ready-made money views: money in and out, balances, recurring payments, merchants, unpaid bills. They follow the window, currency and tag row above them, which <em>Any data</em> doesn't use: it has its own range and filters. <strong>Compare tags</strong> puts two tags (say, two bank accounts) side by side.</p>
-          </div>
-        </details>
-
-        <details class="faq" id="faq-trend-summary">
-          <summary>How do I read the line above each trend chart?</summary>
-          <div>
-            <ul>
-              <li><strong>Latest</strong>: the value in the most recent period, and how it compares with the period before and, for weeks, months and quarters, the same period a year earlier. "(so far)" means that period isn't over yet, so it will probably still grow.</li>
-              <li><strong>Highest, lowest, average</strong>: across the periods shown. For money going out (negative amounts), it says <em>most</em> and <em>least</em> instead, so the biggest spending month reads as the most.</li>
-              <li><strong>Rising or falling by about … a year</strong>: the overall direction, from a straight line fitted through the values. It's only stated when the values follow that line reasonably well. Otherwise it says <em>No steady direction</em>, rather than reading a pattern into noise.</li>
-              <li><strong>All together</strong>: on a split chart, the figures are for all the lines combined.</li>
-            </ul>
-          </div>
-        </details>
-
-        <details class="faq" id="faq-trend-empty">
-          <summary>Why does my trend look empty, flat or patchy?</summary>
-          <div>
-            <ul>
-              <li><strong>Rows without the date</strong> you chose can't be placed in time, so they're left out. A note above the charts says how many. Try another date under <em>Place each row by</em>.</li>
-              <li><strong>Gaps</strong>: a period with nothing in it counts as 0 for counts and totals, but has no average, so lines for averages, medians, lowest and highest have breaks there.</li>
-              <li><strong>Too many periods</strong>: more than 500 (say, 20 years by day) moves up to weeks or months, and a note says so.</li>
-              <li><strong>Partial periods</strong>: when your data starts or stops partway through the first or last period (one bill in a quarter that should have three), that period's total runs low. It's drawn paler, marked in the table, and left out of the highest, lowest, average and direction so it isn't compared with whole periods.</li>
-              <li><strong>The range</strong>: "Latest 12 months" means the last 12 months that have data. Use <em>Between dates…</em> for exact dates.</li>
-              <li><strong>One line dwarfs the rest</strong>: split charts share one scale, so a big category (rent) flattens small ones (coffee). Filter the big one out, or chart the small ones on their own.</li>
-              <li><strong>Money out is negative</strong> on bank statements. Add the condition <em>Amount &lt; 0</em> to see only spending.</li>
-            </ul>
-          </div>
-        </details>
-
-        <details class="faq" id="faq-ask">
-          <summary>How does Ask in Explore and Trends work, and what does it cost?</summary>
-          <div>
-            <p>Both Explore and Trends have an <strong>Ask</strong> bar. Type a question in plain words. In Explore: "How much did I spend per payee this year?". In Trends: "Are lifters getting stronger each year, men vs women?". The model turns it into a report or a trend; it never answers the question itself.</p>
-            <ul>
-              <li><strong>What the model sees</strong>: the names of your types, their fields and tables, and your tag names. Never the documents or their values.</li>
-              <li><strong>Where the numbers come from</strong>: the report or trend is then run on your data like one you built by hand, so every number is computed, not written by the model.</li>
-              <li><strong>What you see</strong>: <em>Read as</em> spells out how your question was understood, and <em>Adjusted</em> lists anything the model got wrong that was fixed or dropped (a field that doesn't exist, say). Change anything on the left to refine it.</li>
-              <li><strong>Cost</strong>: one short model call per question, much less than reading a document. It waits in the same queue as uploads and counts toward the hourly limit.</li>
-            </ul>
-            <p>If it misreads you, name the field or type as it appears in the lists ("average <em>Total kg</em> per year in <em>Results</em>").</p>
-          </div>
-        </details>
-
-        <details class="faq" id="faq-field-missing">
-          <summary>Why can't I total or chart a field?</summary>
-          <div>
-            <ul>
-              <li><strong>It's stored as text.</strong> Totals, averages, histograms and scatter plots need a <em>number</em> field. A weight class like "140+" is text, and so is any field whose type says text. Change the field to a number in the Schemas tab and read the documents again.</li>
-              <li><strong>It isn't a date.</strong> Only <em>date</em> fields can place rows in time or be grouped by month and year.</li>
-              <li><strong>It's an ID.</strong> Numbers that name things (meet ID, invoice number) can be grouped by, but averaging them means nothing, so they're never picked as a default total.</li>
-              <li><strong>It's not on these documents.</strong> A field no document in your selection has shows under <em>Never filled here</em> in the Overview.</li>
-              <li><strong>Generic documents</strong> keep many details as free-form labels. Explore offers the labels it finds most often, but for anything you analyse regularly, a type of your own does far better. See <a href="#faq-own-type">When should I make my own type?</a></li>
-            </ul>
-          </div>
-        </details>
-
-        <details class="faq" id="faq-save-reports">
-          <summary>Can I save a report or trend, or put it on the Dashboard?</summary>
-          <div>
-            <p>Yes. <strong>Save…</strong> (top left in Explore and Trends) keeps it under a name, for your account only. <strong>Pin to Dashboard</strong> saves it if needed and adds it to your Dashboard as a widget that stays up to date as documents arrive. You can also add saved ones from <em>Customize › Add a widget</em>. A widget's <em>Open in Explore</em> or <em>Open in Trends</em> link takes you back to change it; saving again updates the widget.</p>
-            <p>Explore results download as Excel or CSV; trends as CSV, one row per period.</p>
-          </div>
-        </details>
-      </section>
-
-      <!-- ---------------------------------------------------------------- -->
-      <section class="help-sec" id="help-rag">
-        <h3>Ask your documents</h3>
-
-        <details class="faq" id="faq-rag">
-          <summary>How does "Ask your documents" work?</summary>
-          <div>
-            <p>The <strong>Ask</strong> tab answers questions about what your documents <em>say</em>: "What does my lease say about pets?", "Which policy covers water damage?", "Who signed the NDA?".</p>
-            <ol>
-              <li><strong>Find:</strong> your question is matched against the text of every document, split into short passages (a few paragraphs each). Passages sharing the question's words rank first, with rare words counting more than common ones.</li>
-              <li><strong>Answer:</strong> the best passages (up to 8) go to your AI model with the question. It must answer from those passages only, mark each statement with the passage it came from, like [2], and copy a short quote from it.</li>
-              <li><strong>Check:</strong> every quote is looked up in its passage. Only quotes that are really there are shown as sources; any that aren't are left out, and the answer says so.</li>
-            </ol>
-            <p>Click a number in the answer to jump to its source. <em>Open page …</em> opens the document at that page with the quoted words boxed. In the Library, each document also has an <em>Ask about this document…</em> box.</p>
-          </div>
-        </details>
-
-        <details class="faq" id="faq-rag-vs-ask">
-          <summary>How is this different from Ask in Explore and Trends?</summary>
-          <div>
-            <ul>
-              <li><strong>Explore and Trends</strong> answer from the <em>fields</em> read off every document, and compute the numbers exactly. The model only sees your type and field names. Use them for <em>how much, how many, per month, top 10</em>.</li>
-              <li><strong>Ask your documents</strong> answers from the <em>words</em> in the documents, including everything that wasn't read into a field: clauses, notes, conditions, explanations. The model reads a few matching passages. Use it for <em>what does it say, which one, who, why</em>.</li>
-            </ul>
-            <p>A question about totals or change over time asked on the Ask tab is pointed at Explore or Trends, because a handful of passages can't add up every document reliably. You can still choose <em>Answer from the text anyway</em>.</p>
-          </div>
-        </details>
-
-        <details class="faq" id="faq-rag-privacy">
-          <summary>What is sent to the AI, and where?</summary>
-          <div>
-            <p>Only the matching passages (up to 8, usually a few thousand characters) and your question, to the provider in <strong>Settings › AI provider</strong>. The Ask tab shows which one, and each answer says how much was sent.</p>
-            <ul>
-              <li><strong>LM Studio</strong> (a model on your own network): allowed unless you choose <em>Stop sending passages</em>.</li>
-              <li><strong>OpenAI or Anthropic</strong> (cloud services): you're asked once, before the first question. Until you allow it, nothing is sent. The connection <a href="#faq-shared-ai">shared by your organization</a> is asked about on its own.</li>
-            </ul>
-            <p><strong>Just search</strong> never uses the AI: it lists the matching passages for free, wherever the model runs.</p>
-            <p>Documents <a href="#faq-no-ai">kept away from AI</a> are never sent, whatever you ask. If any of them match your question, the answer says how many, and <em>Just search</em> shows them.</p>
-          </div>
-        </details>
-
-        <details class="faq" id="faq-rag-cost">
-          <summary>What does a question cost?</summary>
-          <div>
-            <p>One model call, reading a few thousand characters of passages. That's less than reading one document, but more than Ask in Explore or Trends, which sends only field names. It waits in the same queue as uploads and counts toward the hourly limit. A question that matches no passage at all costs nothing: you're told straight away, without asking the model.</p>
-            <p><em>Search by meaning</em>, if you turn it on, adds a small embedding call per question, plus one pass over your documents to prepare them.</p>
-            <p><em>Ask each document</em> costs one call per document asked, plus one to put the answers together.</p>
-          </div>
-        </details>
-
-        <details class="faq" id="faq-ask-each">
-          <summary>Why does a question about all my documents offer "Ask each of the … documents"?</summary>
-          <div>
-            <p>A normal answer reads the 8 passages that match best, at most 3 from any one document. That's right for "what does my lease say about pets?", but a question about many documents ("what do all my leases say about pets?", "which of my policies cover flooding?") would only see a handful of them, and similar documents (monthly statements with the same small print) crowd each other out.</p>
-            <p>When more documents match than the answer drew on, a button offers to ask each of them. Each document is asked on its own, from its own best passages, and its quotes are checked against it like any answer. Then one more call puts the answers together, citing documents by number; below it is each document's own answer, and which ones didn't say.</p>
-            <p>The trade-off is cost and time: one model call per document (up to 20 by default, the ones that match best), plus one. With a local model that can take several minutes; with OpenAI or Anthropic it's billed per call. For totals, counts and amounts across documents, <em>Explore</em> is still better: it adds up what was read off every document exactly, with no model reading at all.</p>
-          </div>
-        </details>
-
-        <details class="faq" id="faq-rag-index">
-          <summary>Which documents can it search? What is "Index older documents"?</summary>
-          <div>
-            <p>Every document's text is kept when it's read: a PDF's text, the text of Office, web and text files, a CSV's rows, and for scans and photos, the words found by text recognition. Documents added before this feature existed need that done once from their original file. Use the <em>Index … older documents</em> button on the Ask tab. It uses no AI, so it's free and doesn't count toward the hourly limit.</p>
-            <p>A scan or photo read without OCR has no text to search. Deleting a document deletes its text too.</p>
-          </div>
-        </details>
-
+        <h3 id="faq-trouble-answers">Answers and reports</h3>
         <details class="faq" id="faq-rag-notfound">
-          <summary>Why does it say "Not in your documents" when I know it's there?</summary>
-          <div>
-            <ul>
-              <li><strong>Different words.</strong> Keyword matching needs the question to share words with the passage: "pets" finds "pet" and "pets", but not "animals". Ask with the document's own terms, or turn on <em>Search by meaning</em> (LM Studio with an embedding model, or OpenAI).</li>
-              <li><strong>Filters.</strong> A type, tag or date filter above the question may leave the document out.</li>
-              <li><strong>No text.</strong> The document may not be indexed yet (see the count on the Ask tab), or may be a scan without OCR.</li>
-              <li><strong>The model was careful.</strong> It's told to say so rather than guess. Use <em>Just search</em> to see what matched, then ask more specifically.</li>
-            </ul>
-          </div>
+          <summary>Ask AI says "Not in your documents" when I know it's there</summary>
+          <div><ul>
+            <li><strong>Different words.</strong> "pets" finds "pet" but not "animals". Use the document's own terms, or turn on <a href="#faq-rag-search-meaning">Search by meaning</a>.</li>
+            <li><strong>Filters.</strong> A type, tag or date filter above the question may leave the document out.</li>
+            <li><strong>No text.</strong> The document may not be indexed yet, or may be a scan without OCR.</li>
+            <li><strong>The model was careful.</strong> It says so rather than guess. Use <em>Just search</em> to see what matched, then ask more specifically.</li>
+          </ul></div>
         </details>
-
-        <details class="faq" id="faq-rag-search-meaning">
-          <summary>What is "Search by meaning"?</summary>
-          <div>
-            <p>An optional second way of matching, using an <em>embedding model</em> that turns each passage into numbers describing what it's about. That lets a question find passages with different wording ("pets" and "no animals may be kept"). The two rankings are merged, so passages that share your words still count.</p>
-            <p>It needs an embedding model from your provider: in LM Studio, load one (for example nomic-embed-text) and pick it on the Ask tab; with OpenAI, text-embedding-3-small is offered. Anthropic has no embedding model, so Claude accounts match by words only. After turning it on, press <em>Prepare the rest</em> once; after that each new document is prepared by itself once it's read. Preparing runs alongside reading, so it never holds up uploads or questions. Vectors are kept per model, so switching back to a model used before doesn't start over.</p>
-          </div>
+        <details class="faq" id="faq-field-missing">
+          <summary>I can't total or chart a field</summary>
+          <div><ul>
+            <li><strong>It's text.</strong> Totals, averages and charts need a <em>number</em> field. Change it on the Document types tab and read the documents again.</li>
+            <li><strong>It isn't a date.</strong> Only <em>date</em> fields place rows in time.</li>
+            <li><strong>It's an ID.</strong> Invoice numbers can be grouped by, but are never picked as a total.</li>
+            <li><strong>It's not on these documents.</strong> See <em>Never filled here</em> in the Overview.</li>
+            <li><strong>It's a Generic document.</strong> Generic keeps details as free-form labels. For anything you analyse often, <a href="#help-own-type">make a type</a>.</li>
+          </ul></div>
         </details>
-      </section>
-
-      <!-- ---------------------------------------------------------------- -->
-      <section class="help-sec" id="help-organizing">
-        <h3>Organizing and exporting</h3>
-
-        <details class="faq" id="faq-tags">
-          <summary>What are tags for?</summary>
-          <div>
-            <p>Tags are your own labels ("Checking", "Taxes 2026", "Club meets"). Add them at upload (<em>Tag new uploads</em>), on a document, or on many at once from the Library list. The tag chips above the Dashboard and Trends' money views narrow every number to those documents: one tag per bank account is a common use. Explore and Trends › Any data have their own tag filter on the left.</p>
-          </div>
+        <details class="faq" id="faq-trend-empty">
+          <summary>My trend looks empty, flat or patchy</summary>
+          <div><ul>
+            <li><strong>Rows without the date</strong> can't be placed and are left out; a note says how many. Try another date under <em>Place each row by</em>.</li>
+            <li><strong>Gaps:</strong> an empty period counts as 0 for totals but has no average, so average lines break there.</li>
+            <li><strong>Partial periods</strong> at the start or end run low. They're drawn paler and left out of the summary line.</li>
+            <li><strong>The range:</strong> "Latest 12 months" means the last 12 with data. Use <em>Between dates…</em> for exact dates.</li>
+            <li><strong>One line dwarfs the rest:</strong> split charts share a scale. Filter the big one out.</li>
+            <li><strong>Money out is negative</strong> on statements. Add <em>Amount &lt; 0</em> to see only spending.</li>
+            <li><strong>Too many periods</strong> (over 500) move up to weeks or months, with a note.</li>
+          </ul></div>
         </details>
-
-        <details class="faq" id="faq-insights">
-          <summary>What does the app point out by itself?</summary>
-          <div>
-            <p><strong>Insights</strong> (on the Dashboard, in the bell, and in the digest) are found by rules from what was read: no AI, so they are exact and instant. Dismiss one and it stays hidden.</p>
-            <ul>
-              <li><strong>A price that changed:</strong> a bill or a regular charge on a statement that came at a regular pace (weekly, monthly, quarterly or yearly), was the same amount at least three times, and then moved by 3% or more to an amount it never had before ("Fernway Fiber went up: $65.00 → $69.99"). Bills by usage, which wander every month, are left to <em>Unusual</em> below, and two different charges from one company are not mistaken for one that changed.</li>
-              <li><strong>Bills that look paid:</strong> see <a href="#faq-reconcile">How does the app know a bill was paid?</a></li>
-              <li><strong>Paid twice:</strong> a bill with two payments for its amount to its sender within ten days, when no second bill accounts for the other one.</li>
-              <li><strong>Overdue</strong> bills, <strong>late</strong> or <strong>missing</strong> documents in a series (the March statement between February's and April's), numbers <strong>unusual</strong> for their series, <strong>duplicates</strong>, the first document from a <strong>new sender</strong>, and a month's <strong>spending</strong> far from the usual.</li>
-            </ul>
-          </div>
+        <details class="faq" id="faq-t-index">
+          <summary>Older documents don't turn up in search or Ask AI</summary>
+          <div><p>Documents added before the text index existed need it done once. Use <em>Index … older documents</em> on Ask AI, or the line above the Library list. It uses no AI.</p></div>
         </details>
+      </article>
 
-        <details class="faq" id="faq-reconcile">
-          <summary>How does the app know a bill was paid?</summary>
-          <div>
-            <p>It looks for the payment on your statements. A transaction pays a bill or a receipt when it is for exactly the same amount, in the same currency, at a time a payment would fall (for a bill: from a few days before it was issued to about six weeks after it is due; for a receipt: within a week), and either the statement's payee names the sender, or nothing else in that time has that amount (a paper check prints no name).</p>
-            <ul>
-              <li>An unpaid bill with a payment gets <em>Mark paid</em> on the Dashboard ("3 bills look paid") and in the document itself, with a link to the statement. Nothing is marked paid without you.</li>
-              <li>A bill whose payment names its sender is no longer called overdue. One matched by amount alone still is: weak evidence can suggest, it never hides an overdue bill.</li>
-              <li>Money coming in for exactly the amount of an invoice counts too: that is an invoice you sent being paid.</li>
-              <li>A statement shows which of its transactions have a bill or a receipt in the library.</li>
-            </ul>
-            <p>It can only find what has been uploaded: the statement for the month the payment was made in has to be in the library. Payments in another currency than the bill, part payments, and one payment for several bills are not matched.</p>
-          </div>
-        </details>
+      <article class="help-page" id="help-keys" hidden>
+        <h2 class="help-title">Keyboard shortcuts</h2>
+        <p class="help-lead">Shortcuts work anywhere except while you type in a box. Press <kbd>?</kbd> to see them in the app. You can also drop files anywhere on the page.</p>
+        <table class="t help-table">
+          <thead><tr><th>Keys</th><th>What it does</th></tr></thead>
+          <tbody>
+            <tr><td><kbd>Ctrl</kbd> <kbd>K</kbd> / <kbd>⌘</kbd> <kbd>K</kbd></td><td>Search documents and jump anywhere</td></tr>
+            <tr><td><kbd>/</kbd></td><td>Search the library</td></tr>
+            <tr><td><kbd>U</kbd></td><td>Upload documents</td></tr>
+            <tr><td><kbd>G</kbd> then <kbd>H</kbd></td><td>Go to Home</td></tr>
+            <tr><td><kbd>G</kbd> then <kbd>L</kbd></td><td>Go to Library</td></tr>
+            <tr><td><kbd>G</kbd> then <kbd>R</kbd></td><td>Go to Review</td></tr>
+            <tr><td><kbd>G</kbd> then <kbd>A</kbd></td><td>Go to Ask AI</td></tr>
+            <tr><td><kbd>G</kbd> then <kbd>E</kbd></td><td>Go to Explore</td></tr>
+            <tr><td><kbd>G</kbd> then <kbd>T</kbd></td><td>Go to Trends</td></tr>
+            <tr><td><kbd>G</kbd> then <kbd>S</kbd></td><td>Go to Document types</td></tr>
+            <tr><td><kbd>J</kbd> / <kbd>K</kbd></td><td>Next / previous document, in a document or in Review</td></tr>
+            <tr><td><kbd>A</kbd></td><td>In Review: looks right, go to the next one</td></tr>
+            <tr><td><kbd>Esc</kbd></td><td>Close the document, or stop Review</td></tr>
+            <tr><td><kbd>?</kbd></td><td>Show the shortcuts</td></tr>
+          </tbody>
+        </table>
+        <p>The address in the browser follows the page you're on, so a reload, a bookmark or a link comes back to it.</p>
+      </article>
 
-        <details class="faq" id="faq-summaries">
-          <summary>How do AI summaries work, and what do they cost?</summary>
-          <div>
-            <p>A summary is a headline, a few sentences, key points, things to do and things worth noticing, kept short (about 300 tokens). Each one is a model call that reads the document again. You can ask for one on any document, for many at once from the Library, or automatically for new uploads (<strong>Settings › Automatic AI summaries</strong>, or per type on the Schemas tab). For types you upload in bulk, automatic summaries are usually not worth it.</p>
-          </div>
-        </details>
-
-        <details class="faq" id="faq-export">
-          <summary>Can I get my data out?</summary>
-          <div>
-            <p>Yes. <strong>Export to Excel</strong> in the Library exports what's shown, or what's selected: an overview, one sheet per type, and one per table. Explore results export to Excel or CSV, trends to CSV, and each document has <em>Download JSON</em> and its <em>Original</em> file.</p>
-          </div>
-        </details>
-
-        <details class="faq" id="faq-webhooks">
-          <summary>Can documents go to other apps automatically (Zapier, Make, n8n, a spreadsheet)?</summary>
-          <div>
-            <p>Yes, with a <strong>webhook</strong>: under <strong>Settings › Webhooks</strong>, paste the address your other app gives you (in Zapier, a "Catch Hook"; in Make, a "Custom webhook"; in n8n, a "Webhook" node). From then on, each document the library reads is sent there as JSON the moment it's saved: its name, type, tags, whether it needs review and why, the key values (sender, date, total…) and everything read from it. You choose the events: <em>every document read</em>, <em>documents flagged for review</em>, or both.</p>
-            <ul>
-              <li><strong>It's your data leaving the library.</strong> Whatever you connect gets every document's contents, including documents you keep away from AI (marked <code>"no_ai": true</code>), so only add an address you trust. Up to five per account.</li>
-              <li><strong>Signed:</strong> each endpoint has a secret, shown once when you add it. Every delivery carries <code>X-Library-Signature: sha256=…</code>, an HMAC-SHA256 of <code>&lt;X-Library-Timestamp&gt;.&lt;body&gt;</code> with that secret, so your receiver can check a request really came from your library.</li>
-              <li><strong>Retried:</strong> if the endpoint is down or busy, the library tries twice more (after 10 seconds and a minute). If it answers that it doesn't want the request (a 4xx), it isn't asked again. The last delivery, and why it failed, is shown next to the address. <em>Send a test</em> sends a sample.</li>
-              <li><strong>Very large documents</strong> (a statement with thousands of rows) are sent without what was read, with a note to fetch it by its id through the API.</li>
-              <li>Like digest webhooks, addresses on a private network (this computer, your LAN) can only be used by an admin. API tokens can't see or change webhooks.</li>
-            </ul>
-          </div>
-        </details>
-      </section>
-
-      <!-- ---------------------------------------------------------------- -->
-      <section class="help-sec" id="help-speed">
-        <h3>Speed and cost</h3>
-
-        <details class="faq" id="faq-tokens">
-          <summary>What are tokens, and why do they matter?</summary>
-          <div>
-            <p>Models read and write in <strong>tokens</strong>, pieces of words: roughly 4 characters of ordinary text, and more for numbers and data. Every reading has two parts:</p>
-            <ul>
-              <li><strong>Input:</strong> the document (and the type's fields) sent to the model. Reading input is fast.</li>
-              <li><strong>Output:</strong> the values the model writes back. Output is produced one token at a time, so it's what makes a reading slow. With OpenAI and Anthropic, output tokens also cost several times more than input tokens.</li>
-            </ul>
-            <p>So the biggest lever is <strong>how much the model has to write</strong>: the number of fields, and above all the number of table rows.</p>
-          </div>
-        </details>
-
-        <details class="faq" id="faq-slow">
-          <summary>Why are some documents slow or expensive?</summary>
-          <div>
-            <ul>
-              <li><strong>Long tables:</strong> every transaction, line item or result row is written out value by value. A 100-row table is easily thousands of output tokens.</li>
-              <li><strong>Big types:</strong> many fields, especially the broad Generic type.</li>
-              <li><strong>Auto-detect:</strong> one extra (short) call per file.</li>
-              <li><strong>Scans and photos:</strong> the model reads page images, which cost more input than text.</li>
-              <li><strong>Automatic AI summaries:</strong> a second call after every upload, when turned on.</li>
-              <li><strong>Very long documents:</strong> everything up to the text limit is sent (see <a href="#faq-limit">What is the text limit?</a>).</li>
-            </ul>
-          </div>
-        </details>
-
-        <details class="faq" id="faq-faster">
-          <summary>How do I make reading faster and cheaper?</summary>
-          <div>
-            <ol>
-              <li><strong>Pick the type</strong> for batches instead of Auto-detect.</li>
-              <li><strong>Make a lean type</strong> for documents you get often: just the fields you use, few required.</li>
-              <li><strong>Get tables as CSV.</strong> If the bank, app or website can export CSV, use that instead of a PDF. With a type that has a table field, rows are copied rather than written by the model (<a href="#faq-csv-how">how</a>).</li>
-              <li><strong>Leave automatic summaries off</strong> for bulk types. Turn them on per type on the Schemas tab, or summarize single documents when you want one.</li>
-              <li><strong>Use a smaller model for routine documents</strong> (e.g. Claude Haiku or a GPT "mini" model) and a larger one only when accuracy suffers.</li>
-            </ol>
-          </div>
-        </details>
-
-        <details class="faq" id="faq-example">
-          <summary>Example: 8,000 results sheets, from a cent each to almost nothing</summary>
-          <div>
-            <p>Take a set of sports results with one CSV per event (about 8,000 files, typically 30–80 lifters each). A custom type mirrored the columns: the meet details, then a table with one row per lifter.</p>
-            <table class="t help-cmp">
-              <thead><tr><th></th><th class="num">Model writes every row</th><th class="num">Rows copied as a table</th></tr></thead>
-              <tbody>
-                <tr><td>First file</td><td class="num">30–60 s, about 1¢</td><td class="num">~3 s, one small call</td></tr>
-                <tr><td>Each file after that</td><td class="num">30–60 s, about 1¢</td><td class="num">under 1 s, no AI</td></tr>
-                <tr><td>All 8,000 files</td><td class="num">days of reading, ~$85</td><td class="num">one small call in total</td></tr>
-              </tbody>
-            </table>
-            <p>Two things made the difference: the files were <strong>CSV</strong>, and the type had a <strong>table field</strong> for the rows. The model then only had to say once which column is which field. Every later file with the same columns was copied straight across.</p>
-            <p>The same idea applies elsewhere: bank and card exports, order histories, sensor logs, survey results, gradebooks. If it's a table, get it as CSV and give it a type with a table.</p>
-          </div>
-        </details>
-
-        <details class="faq" id="faq-limit">
-          <summary>What is the text limit?</summary>
-          <div>
-            <p>To keep one huge document from running up a bill, or from overflowing a local model, only the first <strong>300,000 characters</strong> (about 75,000 tokens) of a document are sent to the model by default. A document that was cut says so in its checks. You can change the limit, or turn it off, under <strong>Settings › Advanced › Reading documents</strong>. With LM Studio, keep it within what your model's context window holds.</p>
-            <p>CSV files read as tables aren't affected: every row is copied, however long the file is.</p>
-          </div>
-        </details>
-      </section>
-
-      <!-- ---------------------------------------------------------------- -->
-      <section class="help-sec" id="help-privacy">
-        <h3>Accounts and privacy</h3>
-
-        <details class="faq" id="faq-who">
-          <summary>Who can see my documents?</summary>
-          <div>
-            <p>Only you. Each account has a private library: documents, original files, tags and custom types. Admins manage accounts but can't see other people's documents.</p>
-          </div>
-        </details>
-
-        <details class="faq" id="faq-signup">
-          <summary>How do people get an account?</summary>
-          <div>
-            <p>An admin chooses on the <strong>Users</strong> tab, under <em>Who can create an account</em>, and presses <em>Save changes</em>:</p>
-            <ul>
-              <li><strong>Only admins</strong> (the default): admins add people on the Users tab. The sign-in page has no way to make an account.</li>
-              <li><strong>Anyone, with your approval:</strong> the sign-in page has <em>Create one</em>. The new account can't sign in until an admin presses <em>Approve</em> on the Users tab; the number of accounts waiting shows beside Users. <em>Delete</em> turns one down.</li>
-              <li><strong>Anyone:</strong> the new account can be used at once.</li>
-            </ul>
-            <p>People who make their own account choose their own password and are always regular users, never admins. Each starts with an empty library and has to choose its own AI provider, so their documents are read with their own key, not yours.</p>
-            <p>The trade-off: anyone who can reach the page can then use your server's disk and processor. There is no limit yet on how much one account stores, so only open it up on a server where that's fine. One address can try 10 times an hour, and at most 100 accounts can wait for approval at once.</p>
-          </div>
-        </details>
-
-        <details class="faq" id="faq-stored">
-          <summary>How is my data stored?</summary>
-          <div>
-            <p>The values read from your documents and the original files are kept on the server running this library, as ordinary files. They aren't encrypted there, so the server itself needs to be kept safe. API keys are stored encrypted. With OpenAI or Anthropic, documents are also sent to that company to be read; with LM Studio, they stay on your own machine or network. Documents you <a href="#faq-no-ai">keep away from AI</a> go to no model at all.</p>
-          </div>
-        </details>
-
-        <details class="faq" id="faq-limits">
-          <summary>Are there limits on how much I can upload?</summary>
-          <div>
-            <p>Files can be up to 50 MB. Regular accounts have a set number of model readings per hour, to share the model fairly. Files that need no model call don't count toward it: CSVs with a saved column matching, and healthcare files. Admins aren't limited.</p>
-            <p>Uploads past the hourly number aren't refused: they wait in the queue and are read as readings free up, and the page says roughly when. A few readings each hour are kept back for questions and summaries, so a big folder doesn't stop you asking things while it's read. When several people upload at once, accounts take turns, so one account's folder of 2,000 files doesn't make everyone else wait for all of it; questions go ahead of uploads.</p>
-            <p>Questions, summaries and other requests are limited to a few in progress at a time per account.</p>
-          </div>
-        </details>
-      </section>
-
-      <p class="meta help-none" id="helpNone" hidden>No questions match. Try fewer or different words.</p>
+      <article class="help-page" id="help-settings" hidden>
+        <h2 class="help-title">Settings at a glance</h2>
+        <p class="help-lead">Open <strong>Settings</strong> at the bottom of the sidebar. These are your own; they don't change anyone else's account.</p>
+        <table class="t help-table">
+          <thead><tr><th>Section</th><th>What it controls</th><th>More</th></tr></thead>
+          <tbody>
+            <tr><td>AI provider</td><td>Which model reads your documents, and your key</td><td><a href="#help-ai">AI choices</a></td></tr>
+            <tr><td>Documents without AI</td><td>Keep everything you add away from AI</td><td><a href="#faq-no-ai">Without AI</a></td></tr>
+            <tr><td>Adding documents automatically</td><td>The watched folder and API tokens</td><td><a href="#help-auto">Adding automatically</a></td></tr>
+            <tr><td>Webhooks</td><td>Send each document to another app</td><td><a href="#faq-webhooks">Webhooks</a></td></tr>
+            <tr><td>Automatic AI summaries</td><td>Which types get a summary when read</td><td><a href="#faq-summaries">Summaries</a></td></tr>
+            <tr><td>Digest and alerts</td><td>A regular summary and urgent alerts, by webhook or email</td><td><a href="#faq-digest">Digest</a></td></tr>
+            <tr><td>Advanced › Reading documents</td><td>Text limit, pages of a scan, pages at a time, OCR text for scans</td><td><a href="#faq-scan-long">Long documents</a></td></tr>
+          </tbody>
+        </table>
+        <h3 id="faq-admin-settings">For admins: the Users tab</h3>
+        <ul>
+          <li><strong>Accounts:</strong> add people, make them admin, reset a password, disable or delete an account.</li>
+          <li><strong>Who can create an account:</strong> only admins, anyone with approval, or anyone. See <a href="#faq-signup">How people get an account</a>.</li>
+          <li><strong>Shared AI connection:</strong> one connection offered to everyone. See <a href="#faq-shared-ai">A connection shared by your organization</a>.</li>
+        </ul>
+        <p>Server-wide settings, such as file size and the watched folder's location, are environment variables. See <code>docs/reference.md</code> in the project.</p>
+      </article>
     </div>
   </div>
 </section>
